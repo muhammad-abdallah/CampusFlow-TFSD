@@ -32,5 +32,9 @@ dependencies {
 }
 
 tasks.named('test') {
-	useJUnitPlatform()
+    useJUnitPlatform()
+
+    environment 'DB_URL',
+        System.getenv('TEST_DB_URL') ?:
+        'jdbc:mariadb://127.0.0.1:3306/campusflow_test'
 }
