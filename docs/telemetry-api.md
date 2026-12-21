@@ -46,8 +46,17 @@ measurements more than 30 seconds in the future are rejected. The backend accept
 older valid events for history but does not let them replace newer sequence numbers.
 
 The first accepted occupancy device becomes the authoritative source for its
-facility. A different device's events are rejected, even if it is registered at
-the same facility. Explicit source reassignment is not implemented yet.
+facility. A different device's events are rejected while that source is enabled.
+If the original counter must be replaced, an administrator must disable it with
+`DELETE /devices/{id}`, register a replacement at the same facility and provision
+its new key. The replacement's first accepted reading must be a `SNAPSHOT` with a
+fresh timestamp (within the configured occupancy freshness window and future
+clock tolerance). Its sequence starts independently. Prior events remain in
+history; no alert is inferred by comparing counts from different devices.
+The old reading is `STALE` until a replacement is accepted. If several replacement
+devices attempt to claim the facility, the first valid snapshot wins; register
+only the intended replacement. An offline but enabled source is never replaced
+automatically.
 
 Outcomes: `APPLIED` (current count updated), `HISTORICAL` (history only), and
 `DUPLICATE` (exact retry). Conflicting event IDs or sequence numbers return 409.

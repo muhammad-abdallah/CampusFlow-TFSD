@@ -9,6 +9,7 @@ public record FacilityRequest(
         @Size(max = 150)
         String name,
 
+        @Size(max = 4000)
         String description,
 
         @NotNull

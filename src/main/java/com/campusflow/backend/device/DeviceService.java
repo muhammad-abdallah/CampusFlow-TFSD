@@ -6,6 +6,7 @@ import com.campusflow.backend.facility.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -42,7 +43,7 @@ public class DeviceService {
         return toResponse(findDevice(id));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public DeviceRegistrationResponse registerDevice(
             DeviceRequest request
     ) {
@@ -55,7 +56,7 @@ public class DeviceService {
         }
 
         Facility facility = facilityRepository
-                .findByIdAndActiveTrue(request.facilityId())
+                .findActiveByIdForUpdate(request.facilityId())
                 .orElseThrow(() ->
                         new FacilityNotFoundException(request.facilityId())
                 );
@@ -83,13 +84,12 @@ public class DeviceService {
         }
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public DeviceResponse updateDevice(
             Long id,
             DeviceUpdateRequest request
     ) {
-        Device device = deviceRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new DeviceNotFoundException(id));
+        Device device = findDeviceForUpdate(id);
 
         if (!device.isActive() || !device.getFacility().isActive()) {
             throw new DeviceConflictException(
@@ -102,11 +102,20 @@ public class DeviceService {
         return toResponse(device);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteDevice(Long id) {
-        Device device = deviceRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new DeviceNotFoundException(id));
+        Device device = findDeviceForUpdate(id);
         device.deactivate();
+    }
+
+    private Device findDeviceForUpdate(Long id) {
+        Long facilityId = deviceRepository.findFacilityId(id)
+                .orElseThrow(() -> new DeviceNotFoundException(id));
+        // Match DeviceAccess: lock the facility before locking any device.
+        facilityRepository.findByIdForUpdate(facilityId)
+                .orElseThrow(() -> new FacilityNotFoundException(facilityId));
+        return deviceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new DeviceNotFoundException(id));
     }
 
     private Device findDevice(Long id) {

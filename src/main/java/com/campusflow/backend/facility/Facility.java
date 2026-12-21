@@ -45,15 +45,10 @@ public class Facility {
     protected Facility() {
     }
 
-    public Facility(
-        String name,
-        String description,
-        FacilityType type,
-        String address,
-        int capacity
-) {
-    updateDetails(name, description, type, address, capacity);
-}
+    public Facility(String name, String description, FacilityType type,
+                    String address, int capacity) {
+        updateDetails(name, description, type, address, capacity);
+    }
 
     @PrePersist
     protected void onCreate() {
@@ -102,27 +97,19 @@ public class Facility {
         return updatedAt;
     }
 
-    public void updateDetails(
-        String name,
-        String description,
-        FacilityType type,
-        String address,
-        int capacity
-) {
-    if (capacity <= 0) {
-        throw new IllegalArgumentException(
-                "Facility capacity must be greater than zero"
-        );
+    public void updateDetails(String name, String description, FacilityType type,
+                              String address, int capacity) {
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Facility capacity must be greater than zero");
+        }
+        this.name = name;
+        this.description = description;
+        this.type = type;
+        this.address = address;
+        this.capacity = capacity;
     }
 
-    this.name = name;
-    this.description = description;
-    this.type = type;
-    this.address = address;
-    this.capacity = capacity;
-}
-
-public void deactivate() {
-    this.active = false;
-}
+    public void deactivate() {
+        this.active = false;
+    }
 }

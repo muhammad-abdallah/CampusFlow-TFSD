@@ -45,6 +45,16 @@ public class OccupancyState {
         this.measuredAt = Objects.requireNonNull(measuredAt).truncatedTo(ChronoUnit.MICROS);
         this.updatedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     }
+    void replaceSource(Device replacement, int occupancy, long sequenceNumber, LocalDateTime measuredAt) {
+        Objects.requireNonNull(replacement);
+        if (sourceDevice.isActive() || !replacement.isActive()
+                || !Objects.equals(facility.getId(), replacement.getFacility().getId())) {
+            throw new IllegalArgumentException("Invalid occupancy source replacement");
+        }
+        this.sourceDevice = replacement;
+        updateReading(occupancy, sequenceNumber, measuredAt);
+    }
+
     // Sequence ordering, authoritative-device checks and concurrency belong in the occupancy service.
 
     public Long getFacilityId() { return facilityId; }

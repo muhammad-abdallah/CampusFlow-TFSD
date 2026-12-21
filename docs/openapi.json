@@ -1886,7 +1886,8 @@
                         "minLength": 0
                     },
                     "description": {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 4000
                     },
                     "type": {
                         "type": "string",

@@ -20,7 +20,6 @@ import java.util.Objects;
 
 import static com.campusflow.backend.common.telemetry.TelemetryException.Kind.*;
 import static com.campusflow.backend.occupancy.dto.OccupancyIngestResponse.Outcome.*;
-import static com.campusflow.backend.occupancy.dto.OccupancyResponse.CrowdLevel.*;
 import static com.campusflow.backend.occupancy.dto.OccupancyResponse.Status.*;
 
 @Service
@@ -59,8 +58,17 @@ public class OccupancyService {
         }
         LocalDateTime recorded = utc(request.timestamp());
         OccupancyState state = states.findById(facility.getId()).orElse(null);
-        if (state != null && !Objects.equals(state.getSourceDevice().getId(), device.getId())) {
-            throw new TelemetryException(CONFLICT, "Facility already has an authoritative occupancy device");
+        boolean replacingSource = state != null
+                && !Objects.equals(state.getSourceDevice().getId(), device.getId());
+        if (replacingSource) {
+            if (state.getSourceDevice().isActive()) {
+                throw new TelemetryException(CONFLICT, "Facility already has an authoritative occupancy device");
+            }
+            // An administrator must disable the old counter first. Never adopt a replayed old reading.
+            if (request.eventType() != OccupancyEventType.SNAPSHOT
+                    || request.timestamp().isBefore(now.minusSeconds(staleSeconds))) {
+                throw new TelemetryException(CONFLICT, "Replacement requires a fresh SNAPSHOT");
+            }
         }
 
         OccupancyEvent existing = events.findByEventId(request.eventId().toString()).orElse(null);
@@ -86,10 +94,13 @@ public class OccupancyService {
             throw new TelemetryException(CONFLICT, "Occupancy event conflicts with existing data");
         }
         device.markSeen();
-        Integer previous = state == null ? null : state.getCurrentOccupancy();
-        boolean newer = state == null || request.sequenceNumber() > state.getLastSequenceNumber();
+        Integer previous = state == null || replacingSource ? null : state.getCurrentOccupancy();
+        boolean newer = state == null || replacingSource
+                || request.sequenceNumber() > state.getLastSequenceNumber();
         if (state == null) {
             state = states.saveAndFlush(new OccupancyState(device, request.occupancy(), request.sequenceNumber(), recorded));
+        } else if (replacingSource) {
+            state.replaceSource(device, request.occupancy(), request.sequenceNumber(), recorded);
         } else if (newer) {
             state.updateReading(request.occupancy(), request.sequenceNumber(), recorded);
         }
@@ -132,18 +143,15 @@ public class OccupancyService {
         int capacity = facility.getCapacity();
         if (state == null) return new OccupancyResponse(facility.getId(), capacity, null, null, null, null, UNKNOWN, null, null);
         int count = state.getCurrentOccupancy();
-        long scaled = 100L * count;
-        OccupancyResponse.CrowdLevel level = scaled < 50L * capacity ? QUIET
-                : scaled < 80L * capacity ? MODERATE
-                : count < capacity ? BUSY : count == capacity ? FULL : OVERCROWDED;
+        OccupancyMetrics metrics = OccupancyMetrics.calculate(count, capacity);
         Device source = state.getSourceDevice();
         Instant now = Instant.now();
         Instant measured = instant(state.getMeasuredAt());
         Instant seen = source.getLastSeenAt() == null ? null : instant(source.getLastSeenAt());
         boolean stale = !source.isActive() || seen == null || seen.isBefore(now.minusSeconds(offlineSeconds))
                 || measured.isBefore(now.minusSeconds(staleSeconds));
-        return new OccupancyResponse(facility.getId(), capacity, count, Math.max(0, capacity - count),
-                Math.round(100.0 * scaled / capacity) / 100.0, level, stale ? STALE : LIVE,
+        return new OccupancyResponse(facility.getId(), capacity, count, metrics.availableCapacity(),
+                metrics.percentage(), metrics.crowdLevel(), stale ? STALE : LIVE,
                 measured, source.getDeviceIdentifier());
     }
 

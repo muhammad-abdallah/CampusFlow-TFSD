@@ -173,6 +173,43 @@ class OccupancyApiIntegrationTest {
     }
 
     @Test
+    void disabledCounterCanBeReplacedByFreshSnapshot() throws Exception {
+        status(201, event(UUID.randomUUID(), identifier, 100, 35, Instant.now(), key));
+        String replacementId = UUID.randomUUID().toString();
+        var replacement = devices.registerDevice(new DeviceRequest(replacementId, "Replacement", facilityId));
+        status(204, send("DELETE", "/devices/" + deviceId, null, null));
+        field(current(), "status", "STALE");
+        status(409, event(UUID.randomUUID(), replacementId, 0, 99,
+                Instant.now().minusSeconds(300), replacement.apiKey()));
+        String enter = payload(UUID.randomUUID(), replacementId, 0, 99, Instant.now())
+                .replace("SNAPSHOT", "ENTER");
+        status(409, send("POST", "/occupancy/events", enter, replacement.apiKey()));
+        assertEquals(1L, eventCount());
+        UUID firstId = UUID.randomUUID();
+        Instant time = Instant.now();
+        var accepted = event(firstId, replacementId, 0, 12, time, replacement.apiKey());
+        status(201, accepted);
+        field(accepted, "outcome", "APPLIED");
+        field(current(), "sourceDeviceIdentifier", replacementId);
+        number(current(), "currentOccupancy", 12);
+        status(200, event(firstId, replacementId, 0, 12, time, replacement.apiKey()));
+        status(403, event(UUID.randomUUID(), identifier, 101, 88, Instant.now(), key));
+        assertEquals(2L, eventCount());
+        status(201, event(UUID.randomUUID(), replacementId, 1, 13, Instant.now(), replacement.apiKey()));
+        number(current(), "currentOccupancy", 13);
+        assertEquals(3L, eventCount());
+    }
+
+    @Test
+    void excessiveFacilityDescriptionIsRejected() throws Exception {
+        String body = """
+                {"name":"Invalid","description":"%s","type":"LIBRARY","address":"Test","capacity":100}
+                """.formatted("a".repeat(4001));
+        status(400, send("PUT", "/facilities/" + facilityId, body, null));
+        assertEquals("Telemetry integration fixture", facilities.findById(facilityId).orElseThrow().getName());
+    }
+
+    @Test
     void invalidCredentialsAndInvalidDataCannotWriteReadings() throws Exception {
         status(401, event(UUID.randomUUID(), identifier, 1, 10, Instant.now(), null));
         status(401, event(UUID.randomUUID(), identifier, 1, 10, Instant.now(), DeviceCredentials.generate()));

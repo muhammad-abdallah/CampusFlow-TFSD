@@ -61,7 +61,7 @@ public class FacilityService {
             Long id,
             FacilityRequest request
     ) {
-        Facility facility = findActiveFacility(id);
+        Facility facility = findActiveFacilityForUpdate(id);
 
         facility.updateDetails(
                 request.name(),
@@ -78,8 +78,13 @@ public class FacilityService {
 
     @Transactional
     public void deleteFacility(Long id) {
-        Facility facility = findActiveFacility(id);
+        Facility facility = findActiveFacilityForUpdate(id);
         facility.deactivate();
+    }
+
+    private Facility findActiveFacilityForUpdate(Long id) {
+        return facilityRepository.findActiveByIdForUpdate(id)
+                .orElseThrow(() -> new FacilityNotFoundException(id));
     }
 
     private Facility findActiveFacility(Long id) {

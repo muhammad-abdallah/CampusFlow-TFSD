@@ -110,7 +110,7 @@ class FacilityServiceTest {
 
     @Test
     void shouldUpdateFacilityCapacity() {
-        when(facilityRepository.findByIdAndActiveTrue(1L))
+        when(facilityRepository.findActiveByIdForUpdate(1L))
                 .thenReturn(Optional.of(facility));
 
         FacilityResponse result =
@@ -124,7 +124,7 @@ class FacilityServiceTest {
 
     @Test
     void shouldSoftDeleteFacility() {
-        when(facilityRepository.findByIdAndActiveTrue(1L))
+        when(facilityRepository.findActiveByIdForUpdate(1L))
                 .thenReturn(Optional.of(facility));
 
         facilityService.deleteFacility(1L);
