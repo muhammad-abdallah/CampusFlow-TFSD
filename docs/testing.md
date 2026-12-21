@@ -38,7 +38,7 @@ Read the `tests`, `failures`, `errors` and `skipped` attributes. Do not claim a 
 | Hardening build, committed as `0fffe9e`, 21 Dec 2026 | Full Docker Gradle build and runtime smoke checks passed; 14 additional tests expected, 82 total expected (individual XML totals not captured in supplied console log) |
 | OpenAPI export at `973b270` | Exported from running updated application |
 | Actual shared GitLab pipeline | Not yet executed |
-| Final clean checkout after documentation | Pending |
+| Final clean checkout at `13e5163b`, 21 Dec 2026 | Passed: 82 tests, 82 passed, 0 failures, 0 errors, 0 skipped; 19 JUnit reports. All runtime acceptance checks passed. |
 | Real web/mobile/gateway and embedded integration | Pending |
 
 The clean-checkout acceptance procedure uses a separate clone, fresh credentials, isolated Docker project/volumes and a separate loopback port. It runs the build and validates startup, schema, security, API metadata and persistence. The private development acceptance helper is not required for normal installation. Reproduce the key checks with the commands above, [Docker](docker.md) and [handover](handover.md) on a fresh checkout. Preserve console results and the exact tested commit for the release.
