@@ -1,9 +1,10 @@
 # CampusFlow interactive API documentation
 
-Swagger is disabled by default. Only enable it on a trusted local development server.
+Swagger is disabled by default. Only enable it on a trusted local development server. Start the Docker stack first (see [Docker](docker.md)), then run:
 
 ```bash
-./scripts/campusflow-openapi.sh --run-local
+CF_DOCKER_DOCS_ENABLED=true docker compose --env-file .env.docker \
+  -p campusflow-backend up -d --wait backend
 ```
 
 Open http://127.0.0.1:8080/swagger-ui.html. JSON: http://127.0.0.1:8080/v3/api-docs. YAML: http://127.0.0.1:8080/v3/api-docs.yaml.
@@ -23,4 +24,4 @@ curl --fail --silent --show-error http://127.0.0.1:8080/v3/api-docs -o /tmp/camp
 python3 -m json.tool /tmp/campusflow-openapi.json > docs/openapi.json
 ```
 
-Review before committing. Do not use real credentials in examples. Run `./gradlew clean build` after contract changes.
+Review before committing. Do not use real credentials in examples. Run `bash scripts/campusflow-docker.sh --verify` after contract changes.
