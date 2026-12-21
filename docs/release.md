@@ -1,6 +1,6 @@
 # Release procedure
 
-This document defines the release gates for the semester backend. The Gradle version is currently `0.0.1-SNAPSHOT`; no final release tag, package publication or shared CI result is asserted here. Coordinate the version and repository structure with the team before creating a tag.
+This document defines the release gates for the semester backend. The Gradle version is currently `0.1.0`; no final release tag, package publication or shared CI result is asserted here. Coordinate the version and repository structure with the team before creating a tag.
 
 ## 1. Verify
 
@@ -44,7 +44,7 @@ Create a GitLab release for the agreed tag if the team uses GitLab Releases. Inc
 
 | Item | Status |
 |---|---|
-| Release version/tag | Not assigned |
+| Release version/tag | 0.1.0 candidate; tag pending |
 | Final commit SHA | Pending |
 | Automated test totals | Pending final evidence |
 | Clean-checkout result | Pending final version |
