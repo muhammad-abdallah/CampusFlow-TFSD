@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "devices")
 public class Device {
 

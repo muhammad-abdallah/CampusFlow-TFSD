@@ -38,3 +38,17 @@ tasks.named('test') {
         System.getenv('TEST_DB_URL') ?:
         'jdbc:mariadb://127.0.0.1:3306/campusflow_test'
 }
+
+// CampusFlow security batch: versions managed by Spring Boot.
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.security:spring-security-oauth2-resource-server'
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+}
+tasks.named('test') {
+    // Public, test-only key: never used for application startup.
+    environment 'CAMPUSFLOW_JWT_SECRET', 'dGVzdC1vbmx5LWNhbXB1c2Zsb3ctand0LWZpeHR1cmUta2V5LTAx'
+    environment 'CAMPUSFLOW_ADMIN_BOOTSTRAP', 'false'
+    environment 'CAMPUSFLOW_ADMIN_EMAIL', ''
+    environment 'CAMPUSFLOW_ADMIN_PASSWORD', ''
+}

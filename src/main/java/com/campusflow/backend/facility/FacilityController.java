@@ -23,8 +23,10 @@ public class FacilityController {
     }
 
     @GetMapping
-    public List<FacilityResponse> getAllFacilities() {
-        return facilityService.getAllFacilities();
+    public List<FacilityResponse> getAllFacilities(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "type", required = false) FacilityType type) {
+        return facilityService.searchFacilities(search, type);
     }
 
     @GetMapping("/{id}")

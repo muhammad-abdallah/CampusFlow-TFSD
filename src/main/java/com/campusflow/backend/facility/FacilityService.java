@@ -28,6 +28,13 @@ public class FacilityService {
                 .toList();
     }
 
+    public List<FacilityResponse> searchFacilities(String search, FacilityType type) {
+        String term = search == null ? "" : search.strip().toLowerCase(java.util.Locale.ROOT);
+        if (term.length() > 150) throw new IllegalArgumentException("Search text exceeds 150 characters");
+        if (term.isEmpty() && type == null) return getAllFacilities();
+        return facilityRepository.searchActive(term, type).stream().map(this::toResponse).toList();
+    }
+
     public FacilityResponse getFacilityById(Long id) {
         return toResponse(findActiveFacility(id));
     }

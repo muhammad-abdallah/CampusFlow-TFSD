@@ -88,7 +88,8 @@ public class DeviceService {
             Long id,
             DeviceUpdateRequest request
     ) {
-        Device device = findDevice(id);
+        Device device = deviceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new DeviceNotFoundException(id));
 
         if (!device.isActive() || !device.getFacility().isActive()) {
             throw new DeviceConflictException(
@@ -103,7 +104,8 @@ public class DeviceService {
 
     @Transactional
     public void deleteDevice(Long id) {
-        Device device = findDevice(id);
+        Device device = deviceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new DeviceNotFoundException(id));
         device.deactivate();
     }
 

@@ -47,6 +47,10 @@ public class CampusUser {
     // Pass a password hash, never a plaintext password. Authorization is enforced by the future service.
     public void changeRole(UserRole role) { this.role = Objects.requireNonNull(role); }
     public void deactivate() { active = false; }
+    public void updateProfile(String firstName, String lastName) {
+        this.firstName = Objects.requireNonNull(firstName);
+        this.lastName = Objects.requireNonNull(lastName);
+    }
     @PrePersist
     protected void onCreate() { createdAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS); updatedAt = createdAt; }
     @PreUpdate
