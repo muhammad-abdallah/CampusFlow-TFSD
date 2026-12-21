@@ -1,0 +1,18 @@
+# Allowlist: only the Gradle project and application source enter the build context.
+**
+!gradlew
+!build.gradle
+!settings.gradle
+!gradle/
+!gradle/**
+!src/
+!src/**
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/application-local.yaml
+**/application-local.yml
+**/application-local.properties

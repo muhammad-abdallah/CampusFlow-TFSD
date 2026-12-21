@@ -1,0 +1,69 @@
+# CampusFlow backend CI. Credentials below are disposable CI-only fixtures.
+# Never reuse them in development or production.
+campusflow_backend_verify:
+  stage: test
+  image: eclipse-temurin:25-jdk-noble
+  services:
+    - name: mariadb:11.8
+      alias: db-test
+      variables:
+        MARIADB_DATABASE: campusflow_test
+        MARIADB_USER: campusflow_app
+        MARIADB_PASSWORD: campusflow-ci-test-only-2026
+        MARIADB_ROOT_PASSWORD: campusflow-ci-root-only-2026
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-ci"
+  cache:
+    key:
+      files:
+        - gradle/wrapper/gradle-wrapper.properties
+        - build.gradle
+    paths:
+      - .gradle-ci/wrapper/
+      - .gradle-ci/caches/modules-2/
+    policy: pull-push
+  before_script:
+    - cd "$CI_PROJECT_DIR/."
+    - chmod +x gradlew
+    - apt-get update -qq && apt-get install -y --no-install-recommends mariadb-client
+    - |
+      # Explicitly set both datasource and Flyway credentials: the Docker tests
+      # established that supplying only DB_PASSWORD is insufficient here.
+      export DB_URL=jdbc:mariadb://db-test:3306/campusflow_test
+      export TEST_DB_URL="$DB_URL"
+      export DB_USERNAME=campusflow_app DB_PASSWORD=campusflow-ci-test-only-2026
+      export SPRING_DATASOURCE_URL="$DB_URL" SPRING_FLYWAY_URL="$DB_URL"
+      export SPRING_DATASOURCE_USERNAME="$DB_USERNAME" SPRING_FLYWAY_USER="$DB_USERNAME"
+      export SPRING_DATASOURCE_PASSWORD="$DB_PASSWORD" SPRING_FLYWAY_PASSWORD="$DB_PASSWORD"
+      export SPRING_JPA_HIBERNATE_DDL_AUTO=validate SPRING_FLYWAY_ENABLED=true SPRING_FLYWAY_CLEAN_DISABLED=true
+      export CAMPUSFLOW_ADMIN_BOOTSTRAP=false CAMPUSFLOW_DOCS_ENABLED=false
+      ready=false
+      for attempt in $(seq 1 60); do
+        if MYSQL_PWD="$DB_PASSWORD" mariadb --skip-ssl --connect-timeout=3 --protocol=TCP -h db-test -u "$DB_USERNAME" campusflow_test -e 'SELECT 1' >/dev/null 2>&1; then
+          ready=true
+          break
+        fi
+        sleep 2
+      done
+      if [ "$ready" != true ]; then
+        echo 'CI MariaDB did not accept the test credentials.' >&2
+        exit 1
+      fi
+  script:
+    - ./gradlew --no-daemon clean build
+    - test -n "$(find build/test-results/test -name 'TEST-*.xml' -print -quit)"
+    - test -n "$(find build/libs -name '*.jar' ! -name '*-plain.jar' -print -quit)"
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit: 'build/test-results/test/TEST-*.xml'
+    paths:
+      - 'build/reports/tests/test/'
+      - 'build/test-results/test/'
+      - 'build/libs/*.jar'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'

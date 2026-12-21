@@ -1,0 +1,95 @@
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: campusflow
+      MARIADB_USER: campusflow_app
+      MARIADB_PASSWORD: ${CF_DOCKER_DB_PASSWORD:?Run the setup script first}
+      MARIADB_ROOT_PASSWORD: ${CF_DOCKER_ROOT_PASSWORD:?Run the setup script first}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+  backend:
+    build:
+      context: .
+      target: runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CF_DOCKER_PORT:-8080}:8080"
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      DB_URL: jdbc:mariadb://db:3306/campusflow
+      DB_USERNAME: campusflow_app
+      DB_PASSWORD: ${CF_DOCKER_DB_PASSWORD:?Run the setup script first}
+      CAMPUSFLOW_JWT_SECRET: ${CF_DOCKER_JWT_SECRET:?Run the setup script first}
+      CAMPUSFLOW_ADMIN_BOOTSTRAP: "false"
+      CAMPUSFLOW_DOCS_ENABLED: ${CF_DOCKER_DOCS_ENABLED:-false}
+      CAMPUSFLOW_CORS_ORIGINS: ${CF_DOCKER_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_CLEAN_DISABLED: "true"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    restart: unless-stopped
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  db-test:
+    profiles: [test]
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: campusflow_test
+      MARIADB_USER: campusflow_app
+      MARIADB_PASSWORD: ${CF_DOCKER_TEST_PASSWORD:?Run the setup script first}
+      MARIADB_ROOT_PASSWORD: ${CF_DOCKER_TEST_ROOT_PASSWORD:?Run the setup script first}
+    volumes:
+      - test-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      target: tests
+    depends_on:
+      db-test:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mariadb://db-test:3306/campusflow_test
+      TEST_DB_URL: jdbc:mariadb://db-test:3306/campusflow_test
+      SPRING_DATASOURCE_URL: jdbc:mariadb://db-test:3306/campusflow_test
+      SPRING_FLYWAY_URL: jdbc:mariadb://db-test:3306/campusflow_test
+      SPRING_FLYWAY_USER: campusflow_app
+      SPRING_FLYWAY_PASSWORD: ${CF_DOCKER_TEST_PASSWORD:?Run the setup script first}
+      SPRING_DATASOURCE_USERNAME: campusflow_app
+      SPRING_DATASOURCE_PASSWORD: ${CF_DOCKER_TEST_PASSWORD:?Run the setup script first}
+      DB_USERNAME: campusflow_app
+      DB_PASSWORD: ${CF_DOCKER_TEST_PASSWORD:?Run the setup script first}
+      CAMPUSFLOW_ADMIN_BOOTSTRAP: "false"
+      CAMPUSFLOW_DOCS_ENABLED: "false"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_FLYWAY_CLEAN_DISABLED: "true"
+    volumes:
+      - gradle-cache:/root/.gradle
+volumes:
+  db-data:
+  test-data:
+  gradle-cache:

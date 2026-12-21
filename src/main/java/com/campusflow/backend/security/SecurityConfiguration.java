@@ -79,7 +79,8 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain apiSecurity(HttpSecurity http, CampusUserRepository users) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, CampusUserRepository users,
+            @Value("${CAMPUSFLOW_DOCS_ENABLED:false}") boolean docsEnabled) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable) // No cookie/session authentication.
                 .cors(cors -> {})
@@ -91,6 +92,9 @@ public class SecurityConfiguration {
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint()))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml",
+                                "/swagger-ui.html", "/swagger-ui/**")
+                        .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(docsEnabled))
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         // These two endpoints authenticate X-API-Key inside DeviceAccess.
@@ -102,6 +106,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/facilities/{id}/measurements").hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/devices/{id}/commands").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/devices/{id}/commands", "/api/v1/devices/{id}/commands/{commandId}").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/facilities/{id}/statistics", "/api/v1/facilities/{id}/predictions", "/api/v1/notifications", "/api/v1/users/me/notification-preferences").hasAnyRole("STUDENT", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/notifications/{id}/read").hasAnyRole("STUDENT", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/users/me/notification-preferences").hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/facilities/{id}/opening-hours", "/api/v1/favorites").hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/facilities/{id}/opening-hours").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/favorites/{facilityId}").hasAnyRole("STUDENT", "ADMIN")

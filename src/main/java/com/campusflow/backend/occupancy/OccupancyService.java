@@ -30,11 +30,13 @@ public class OccupancyService {
     private final FacilityRepository facilities;
     private final OccupancyEventRepository events;
     private final OccupancyStateRepository states;
+    private final com.campusflow.backend.notification.NotificationService notifications;
     private final long staleSeconds;
     private final long offlineSeconds;
 
     public OccupancyService(DeviceAccess access, FacilityRepository facilities,
             OccupancyEventRepository events, OccupancyStateRepository states,
+            com.campusflow.backend.notification.NotificationService notifications,
             @Value("${campusflow.occupancy.stale-after-seconds:120}") long staleSeconds,
             @Value("${campusflow.devices.offline-after-seconds:60}") long offlineSeconds) {
         if (staleSeconds <= 0 || offlineSeconds <= 0) throw new IllegalArgumentException("Timeouts must be positive");
@@ -42,6 +44,7 @@ public class OccupancyService {
         this.facilities = facilities;
         this.events = events;
         this.states = states;
+        this.notifications = notifications;
         this.staleSeconds = staleSeconds;
         this.offlineSeconds = offlineSeconds;
     }
@@ -83,13 +86,16 @@ public class OccupancyService {
             throw new TelemetryException(CONFLICT, "Occupancy event conflicts with existing data");
         }
         device.markSeen();
+        Integer previous = state == null ? null : state.getCurrentOccupancy();
         boolean newer = state == null || request.sequenceNumber() > state.getLastSequenceNumber();
         if (state == null) {
             state = states.saveAndFlush(new OccupancyState(device, request.occupancy(), request.sequenceNumber(), recorded));
         } else if (newer) {
             state.updateReading(request.occupancy(), request.sequenceNumber(), recorded);
         }
-        return new OccupancyIngestResponse(request.eventId(), newer ? APPLIED : HISTORICAL, response(facility, state));
+        OccupancyResponse current = response(facility, state);
+        if (newer && current.status() == LIVE) notifications.occupancyChanged(facility, previous, request.occupancy());
+        return new OccupancyIngestResponse(request.eventId(), newer ? APPLIED : HISTORICAL, current);
     }
 
     @Transactional(readOnly = true)

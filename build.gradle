@@ -52,3 +52,11 @@ tasks.named('test') {
     environment 'CAMPUSFLOW_ADMIN_EMAIL', ''
     environment 'CAMPUSFLOW_ADMIN_PASSWORD', ''
 }
+
+// CampusFlow OpenAPI batch (Spring Boot 4.2 compatibility).
+dependencies {
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1'
+}
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-parameters']
+}

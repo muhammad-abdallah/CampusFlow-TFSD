@@ -25,3 +25,13 @@ spring:
 
 server:
   port: 8080
+
+# Interactive documentation is opt-in.
+springdoc:
+  api-docs:
+    enabled: ${CAMPUSFLOW_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${CAMPUSFLOW_DOCS_ENABLED:false}
+    persist-authorization: false
+    disable-swagger-default-url: true
+  paths-to-match: /api/v1/**
