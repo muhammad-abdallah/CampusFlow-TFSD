@@ -1,4 +1,3 @@
-
 CREATE TABLE devices (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     device_identifier VARCHAR(100) NOT NULL,
