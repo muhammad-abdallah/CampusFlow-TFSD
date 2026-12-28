@@ -1,0 +1,7 @@
+# Historical false positives verified on 2026-12-28.
+# Both findings contain the same intentionally public,
+# test-only JWT fixture used by Gradle tests.
+# Production JWT secrets are supplied externally.
+
+2271894e008473cf225c821d69cef132799075dd:build.gradle:generic-api-key:50
+2271894e008473cf225c821d69cef132799075dd:scripts/campusflow-security.sh:generic-api-key:628
