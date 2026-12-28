@@ -1,0 +1,108 @@
+name: CampusFlow CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test - Java ${{ matrix.java }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
+
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_DATABASE: campusflow_test
+          MARIADB_USER: campusflow_app
+          MARIADB_PASSWORD: ci-db-${{ github.run_id }}-${{ github.run_attempt }}
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+          --health-start-period=20s
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Java ${{ matrix.java }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: gradle
+
+      - name: Verify Java and Gradle versions
+        run: |
+          java -version
+          javac -version
+          chmod +x gradlew
+          ./gradlew --version
+
+      - name: Build and run tests
+        env:
+          DB_USERNAME: campusflow_app
+          DB_PASSWORD: ci-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+          DB_URL: jdbc:mariadb://127.0.0.1:${{ job.services.mariadb.ports[3306] }}/campusflow_test
+          TEST_DB_URL: jdbc:mariadb://127.0.0.1:${{ job.services.mariadb.ports[3306] }}/campusflow_test
+
+          SPRING_DATASOURCE_URL: jdbc:mariadb://127.0.0.1:${{ job.services.mariadb.ports[3306] }}/campusflow_test
+          SPRING_DATASOURCE_USERNAME: campusflow_app
+          SPRING_DATASOURCE_PASSWORD: ci-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+          SPRING_FLYWAY_URL: jdbc:mariadb://127.0.0.1:${{ job.services.mariadb.ports[3306] }}/campusflow_test
+          SPRING_FLYWAY_USER: campusflow_app
+          SPRING_FLYWAY_PASSWORD: ci-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+          SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_FLYWAY_CLEAN_DISABLED: 'true'
+
+          CAMPUSFLOW_ADMIN_BOOTSTRAP: 'false'
+          CAMPUSFLOW_DOCS_ENABLED: 'false'
+
+        run: |
+          ./gradlew --no-daemon \
+            -PjavaVersion=${{ matrix.java }} clean build
+
+          test -n "$(find build/test-results/test -name 'TEST-*.xml' -print -quit)"
+          test -n "$(find build/libs -name '*.jar' ! -name '*-plain.jar' -print -quit)"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-reports-java-${{ matrix.java }}
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+            build/reports/problems/
+          retention-days: 14
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-artifacts-java-${{ matrix.java }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-plain.jar
+          if-no-files-found: error
+          retention-days: 14
