@@ -106,3 +106,31 @@ jobs:
             !build/libs/*-plain.jar
           if-no-files-found: error
           retention-days: 14
+
+  secret-analysis:
+    name: Secret analysis - Gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout complete Git history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan Git history for secrets
+        run: |
+          docker run --rm \
+            --network none \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo \
+            --redact=100 \
+            --verbose \
+            --no-color \
+            --gitleaks-ignore-path /repo/.gitleaksignore \
+            --log-opts="--all --root"
