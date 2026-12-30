@@ -140,6 +140,24 @@ python3 -m venv .venv-docs
 
 ## GitLab CI — collaborative project
 
+### Recorded team verification
+
+Earlier backend verification in the shared team repository succeeded using
+an adapted runner configuration. The recorded evidence is:
+
+| Pipeline | Commit | Result |
+|---|---|---|
+| #23052 | `5efc9ba7` | 82 tests passed; no failures, errors or skipped tests |
+| #23055–#23058 | `90621ca` | Successful pipelines on main and the three team development branches |
+
+These results refer to the collaborative repository and its runner workaround,
+not execution of the standalone GitLab configuration in this TFSD repository.
+The underlying runner networking issue is not claimed to be resolved, and the
+final collaborative release must be verified on its own target commit.
+The independent TFSD repository uses the verified GitHub Actions workflows above.
+
+### Standalone GitLab configuration
+
 The GitLab pipeline runs a Java 25 build against a disposable MariaDB 11.8 service. It uses the Gradle wrapper, runs all unit and integration tests and builds the application JAR. No native database or developer credentials are used. The CI-only fixture passwords in the YAML are intentionally non-secret and must never be reused elsewhere. The existing Gradle test configuration supplies the test-only JWT signing key.
 
 ### Enable the pipeline

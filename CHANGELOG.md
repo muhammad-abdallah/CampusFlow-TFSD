@@ -5,7 +5,24 @@ are documented in this file.
 
 The project follows Semantic Versioning.
 
-## [0.1.0] - Unreleased
+## Changes after 0.1.1 (main branch)
+
+- Automated main-only MkDocs publication to GitHub Pages.
+- Independent Docker deployment, persistence and security verification.
+- Docker demonstration video and assessment documentation.
+- Documentation consistency and archive setup fixes.
+
+## [0.1.1] - Automated release
+
+- Configurable Java toolchain and Java 21/25 build and test matrix.
+- Automated Gitleaks analysis with precise historical test-fixture exceptions.
+- Tag-triggered publication of executable JARs, test reports and changelog.
+- Both Java targets passed all 82 tests.
+
+The published release and its generated changelog are available on
+[GitHub](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases/tag/v0.1.1).
+
+## [0.1.0] - Verified baseline tag
 
 ### Added
 
@@ -41,5 +58,7 @@ The project follows Semantic Versioning.
 
 - Real embedded hardware integration is pending.
 - Web and Android integration is pending.
-- Shared GitLab pipeline execution is pending.
+- Final collaborative release acceptance remains separate from the verified
+  backend baseline. Earlier shared GitLab pipeline results are recorded in
+  [CI documentation](docs/ci.md).
 - Local HTTP deployment is not production-ready.

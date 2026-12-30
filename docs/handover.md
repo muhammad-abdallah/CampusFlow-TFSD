@@ -104,10 +104,13 @@ Never send the state JSON to GitLab or put device keys into frontend code.
 5. Send an administrator command; verify its physical effect and acknowledgment.
    Check environmental readings, statistics, predictions and notifications.
 6. Restart containers without removing volumes; verify that data persists.
-7. On a clean checkout, repeat setup and test the actual GitLab pipeline.
+7. For the final collaborative release, repeat clean-checkout acceptance and
+   verify the team GitLab pipeline on the intended release commit.
 
 The demo script simulates the gateway; it does not validate BLE or firmware.
-GitLab CI is configured but must be run in the authorized team repository.
+Earlier shared GitLab backend pipelines and independent GitHub Actions
+workflows have passed. See [CI verification](ci.md) for the distinction
+between backend evidence and final collaborative acceptance.
 Production HTTPS, operational backup/restore, rate limiting, refresh tokens and
 hardware integration are separate tasks. Historical predictions are descriptive
 averages, not an independently validated machine-learning model.

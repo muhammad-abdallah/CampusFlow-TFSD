@@ -201,7 +201,7 @@ The temporary table is solely for this demonstration; it is not part of the appl
 
 ### Chapter 08 — Docker CLI skills (05:19)
 
-**Demonstration.** Native Docker commands inspect running containers, local images, image history and the Compose network. The recording also displays the shell helper used throughout the demonstration.
+**Demonstration.** Native Docker commands inspect running containers, local images, image history and the Compose network. The recording also displays the shell helper used throughout the demonstration and queries the runtime services directly with Docker Compose.
 
 ```bash
 docker ps
@@ -209,6 +209,7 @@ docker image ls
 docker history campusflow-tfsd-final-backend
 docker network inspect campusflow-tfsd-final_default
 type cf
+docker compose --env-file .env.docker.tfsd-final -p campusflow-tfsd-final ps
 ```
 
 **Significance.** The Docker CLI provides visibility into actual container state, image layers and network membership. The `cf` function is not a separate container-management tool: it invokes `docker compose`, supplying the isolated environment file and project name consistently. It also clears potentially conflicting shell overrides before invoking Compose.
@@ -241,7 +242,7 @@ docker compose --env-file .env.docker.tfsd-final \
   -p campusflow-tfsd-final up -d --no-build --wait backend
 ```
 
-The explicit `docker compose ... ps` command in Chapter 10 confirms that both forms address the same project.
+The explicit `docker compose ... ps` commands in Chapters 08 and 10 show healthy runtime services and confirm that both forms address the same project.
 
 ### Chapter 09 — Containerized testing (06:04)
 

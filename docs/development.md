@@ -29,7 +29,7 @@ These are relevant official references for the dependencies in the implementatio
 | Security | No refresh tokens, password reset, rate limiting or production HTTPS/secret management. Local demonstration only by default. |
 | Notifications | In-app only; repeated threshold crossings may create more notifications; no retention policy. |
 | Operations | No verified backup/restore, production monitoring or automatic deployment. |
-| Build and release | Shared GitLab runner and final clean checkout still need verification. Base container tags are version-series tags rather than immutable digests. |
+| Build and release | Backend clean-checkout acceptance and earlier shared GitLab pipelines passed; the independent TFSD CI and release workflows are verified. Final collaborative release acceptance and resolution of the original shared-runner networking issue remain separate. Base container tags are version-series tags rather than immutable digests. |
 | UI integration | Web and Android behavior must be confirmed against the current API. |
 
 ## Maintenance

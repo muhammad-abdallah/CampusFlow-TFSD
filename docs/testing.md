@@ -14,7 +14,7 @@ Run from the backend directory:
 bash scripts/campusflow-docker.sh --verify
 ```
 
-This runs `./gradlew --no-daemon clean build` in the Java 25 test image with a separate MariaDB service, then launches the normal backend only after successful tests. Host application data is not used for tests. The Gradle HTML and XML reports are produced inside the test container; the default helper removes that container afterward. GitLab CI is configured to retain reports as artifacts.
+This runs `./gradlew --no-daemon clean build` in the Java 25 test image with a separate MariaDB service, then launches the normal backend only after successful tests. Host application data is not used for tests. The Gradle HTML and XML reports are produced inside the test container; the default helper removes that container afterward. GitHub Actions retains reports as artifacts and publishes release reports; the collaborative GitLab pipeline also retains test reports.
 
 To inspect individual suite counts locally without retaining a container, after setup:
 
@@ -37,7 +37,9 @@ Read the `tests`, `failures`, `errors` and `skipped` attributes. Do not claim a 
 | Isolated clean checkout at `99cc298`, 21 Dec 2026 | Passed: fresh build, health, anonymous rejection, 38 OpenAPI operations, 9 migrations, 12 tables including Flyway metadata, account persistence and login after restart; temporary volumes removed |
 | Hardening build, committed as `0fffe9e`, 21 Dec 2026 | Full Docker Gradle build and runtime smoke checks passed; 14 additional tests expected, 82 total expected (individual XML totals not captured in supplied console log) |
 | OpenAPI export at `973b270` | Exported from running updated application |
-| Actual shared GitLab pipeline | Not yet executed |
+| Shared GitLab backend pipeline | Earlier team verification passed (pipeline #23052 and subsequent branch pipelines #23055–#23058); see [CI](ci.md). |
+| Independent TFSD Docker test run | 82/82 passed; 19 XML reports; 0 failures, errors or skipped tests. |
+| Independent GitHub Actions matrix and release | Java 21 and 25 each passed 82/82 tests; see [CI](ci.md) and [release](release.md). |
 | Final clean checkout at `13e5163b`, 21 Dec 2026 | Passed: 82 tests, 82 passed, 0 failures, 0 errors, 0 skipped; 19 JUnit reports. All runtime acceptance checks passed. |
 | Real web/mobile/gateway and embedded integration | Pending |
 

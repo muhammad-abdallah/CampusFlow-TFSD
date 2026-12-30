@@ -204,8 +204,10 @@ for src in files:
         dst.parent.mkdir(parents=True,exist_ok=True); shutil.copyfile(src,dst); print('Created',dst)
     else: print('Kept   ',dst)
 PY
-# Existing .gitignore is preserved, adding one exact ignore if necessary.
-if ! git check-ignore -q -- .env.docker 2>/dev/null; then
+# Only adjust Git exclusions inside a Git worktree. An exported archive
+# already contains the repository's ignore rules and needs no Git changes.
+if [[ "$(git rev-parse --is-inside-work-tree 2>/dev/null || true)" == true ]] &&
+   ! git check-ignore -q -- .env.docker 2>/dev/null; then
     printf '\n# CampusFlow container credentials\n/.env.docker\n' >> .gitignore
 fi
 [[ "$mode" != --generate-only ]] || { echo 'Files ready. No Docker commands executed or credentials generated.'; exit 0; }
