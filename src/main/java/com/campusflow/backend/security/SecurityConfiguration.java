@@ -80,7 +80,8 @@ public class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, CampusUserRepository users,
-            @Value("${CAMPUSFLOW_DOCS_ENABLED:false}") boolean docsEnabled) throws Exception {
+            @Value("${CAMPUSFLOW_DOCS_ENABLED:false}") boolean docsEnabled,
+            @Value("${CAMPUSFLOW_METRICS_ENABLED:false}") boolean metricsEnabled) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable) // No cookie/session authentication.
                 .cors(cors -> {})
@@ -96,6 +97,9 @@ public class SecurityConfiguration {
                                 "/swagger-ui.html", "/swagger-ui/**")
                         .access((authentication, context) -> new org.springframework.security.authorization.AuthorizationDecision(docsEnabled))
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/metrics")
+                        .access((authentication, context) ->
+                                new org.springframework.security.authorization.AuthorizationDecision(metricsEnabled))
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         // These two endpoints authenticate X-API-Key inside DeviceAccess.
                         .requestMatchers(HttpMethod.POST, "/api/v1/occupancy/events", "/api/v1/devices/{id}/heartbeat").permitAll()

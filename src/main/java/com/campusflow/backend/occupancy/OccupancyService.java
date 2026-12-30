@@ -30,12 +30,14 @@ public class OccupancyService {
     private final OccupancyEventRepository events;
     private final OccupancyStateRepository states;
     private final com.campusflow.backend.notification.NotificationService notifications;
+    private final OccupancyIngestionMetrics ingestionMetrics;
     private final long staleSeconds;
     private final long offlineSeconds;
 
     public OccupancyService(DeviceAccess access, FacilityRepository facilities,
             OccupancyEventRepository events, OccupancyStateRepository states,
             com.campusflow.backend.notification.NotificationService notifications,
+            OccupancyIngestionMetrics ingestionMetrics,
             @Value("${campusflow.occupancy.stale-after-seconds:120}") long staleSeconds,
             @Value("${campusflow.devices.offline-after-seconds:60}") long offlineSeconds) {
         if (staleSeconds <= 0 || offlineSeconds <= 0) throw new IllegalArgumentException("Timeouts must be positive");
@@ -44,6 +46,7 @@ public class OccupancyService {
         this.events = events;
         this.states = states;
         this.notifications = notifications;
+        this.ingestionMetrics = ingestionMetrics;
         this.staleSeconds = staleSeconds;
         this.offlineSeconds = offlineSeconds;
     }
@@ -106,6 +109,7 @@ public class OccupancyService {
         }
         OccupancyResponse current = response(facility, state);
         if (newer && current.status() == LIVE) notifications.occupancyChanged(facility, previous, request.occupancy());
+        ingestionMetrics.recordAfterCommit(newer);
         return new OccupancyIngestResponse(request.eventId(), newer ? APPLIED : HISTORICAL, current);
     }
 

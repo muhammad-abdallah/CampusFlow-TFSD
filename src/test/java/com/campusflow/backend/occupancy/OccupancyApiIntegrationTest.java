@@ -4,6 +4,11 @@ import com.campusflow.backend.device.*;
 import com.campusflow.backend.device.dto.DeviceRequest;
 import com.campusflow.backend.device.dto.DeviceRegistrationResponse;
 import com.campusflow.backend.facility.*;
+import com.campusflow.backend.occupancy.dto.OccupancyEventRequest;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +32,9 @@ class OccupancyApiIntegrationTest {
     @Autowired DeviceService devices;
     @Autowired DeviceRepository deviceRepository;
     @Autowired OccupancyStateRepository states;
+    @Autowired OccupancyService occupancyService;
+    @Autowired MeterRegistry meterRegistry;
+    @Autowired PlatformTransactionManager transactionManager;
     @Autowired com.campusflow.backend.user.CampusUserRepository securityUsers;
     @Autowired com.campusflow.backend.security.JwtTokens securityTokens;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder securityPasswords;
@@ -250,6 +258,95 @@ class OccupancyApiIntegrationTest {
         status(403, event(UUID.randomUUID(), identifier, 1, 20, Instant.now(), key));
         status(404, current());
         assertEquals(0L, eventCount());
+    }
+
+    @Test
+    void metricsCountOnlyNewSuccessfullyCommittedEvents() throws Exception {
+        double appliedBefore = committedEvents("applied");
+        double historicalBefore = committedEvents("historical");
+
+        UUID eventId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        // New event updates the current occupancy.
+        status(201, event(eventId, identifier, 9, 80, now, key));
+        assertEquals(appliedBefore + 1, committedEvents("applied"), 0.0);
+        assertEquals(historicalBefore, committedEvents("historical"), 0.0);
+
+        // Replaying the same event must not increment either counter.
+        status(200, event(eventId, identifier, 9, 80, now, key));
+        assertEquals(appliedBefore + 1, committedEvents("applied"), 0.0);
+        assertEquals(historicalBefore, committedEvents("historical"), 0.0);
+
+        // A conflicting event must not increment either counter.
+        status(409, event(eventId, identifier, 9, 81, now, key));
+
+        // Invalid credentials and invalid data must not be counted.
+        status(401, event(UUID.randomUUID(), identifier, 10, 81, now, null));
+        status(400, event(UUID.randomUUID(), identifier, 10, -1, now, key));
+
+        assertEquals(appliedBefore + 1, committedEvents("applied"), 0.0);
+        assertEquals(historicalBefore, committedEvents("historical"), 0.0);
+
+        // An older event is persisted without changing current occupancy.
+        var late = event(UUID.randomUUID(), identifier, 8, 25,
+                now.minusSeconds(1), key);
+
+        status(201, late);
+        field(late, "outcome", "HISTORICAL");
+
+        assertEquals(appliedBefore + 1, committedEvents("applied"), 0.0);
+        assertEquals(historicalBefore + 1, committedEvents("historical"), 0.0);
+        assertEquals(2L, eventCount());
+    }
+
+    @Test
+    void rolledBackOccupancyEventDoesNotIncrementMetrics() {
+        double appliedBefore = committedEvents("applied");
+        double historicalBefore = committedEvents("historical");
+
+        TransactionTemplate transaction =
+                new TransactionTemplate(transactionManager);
+
+        transaction.setIsolationLevel(
+                TransactionDefinition.ISOLATION_READ_COMMITTED);
+
+        transaction.executeWithoutResult(status -> {
+            var request = new OccupancyEventRequest(
+                    UUID.randomUUID(),
+                    identifier,
+                    1L,
+                    OccupancyEventType.SNAPSHOT,
+                    40,
+                    Instant.now()
+            );
+
+            var result = occupancyService.ingest(request, key);
+
+            assertEquals(
+                    com.campusflow.backend.occupancy.dto
+                            .OccupancyIngestResponse.Outcome.APPLIED,
+                    result.outcome()
+            );
+
+            // Persistence has occurred, but the transaction has not committed.
+            assertEquals(appliedBefore, committedEvents("applied"), 0.0);
+
+            status.setRollbackOnly();
+        });
+
+        assertEquals(0L, eventCount());
+        assertTrue(states.findById(facilityId).isEmpty());
+
+        assertEquals(appliedBefore, committedEvents("applied"), 0.0);
+        assertEquals(historicalBefore, committedEvents("historical"), 0.0);
+    }
+
+    private double committedEvents(String outcome) {
+        return meterRegistry.get("campusflow.occupancy.events")
+                .tag("outcome", outcome)
+                .counter()
+                .count();
     }
 
     private long eventCount() {
