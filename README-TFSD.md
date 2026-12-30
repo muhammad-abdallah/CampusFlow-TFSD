@@ -134,7 +134,7 @@ assessment requirements.
 
 | Requirement | Points | Status |
 |---|---:|---|
-| Docker multi-container deployment and demonstration | 5 | Independent technical verification complete; video pending |
+| Docker multi-container deployment and demonstration | 5 | Implemented, verified and demonstrated |
 | Automated build and test matrix | 1 | Implemented and verified |
 | Automated analysis on commits | 1 | Implemented and verified |
 | Automated releases, artifacts, reports and changelog | 2 | Implemented and verified |
@@ -776,22 +776,58 @@ backend application and its database.
 
 ### 4.13 Demonstration video
 
-**Status:** Pending.
+**Status: Completed.**
 
-The final video will demonstrate:
+The final Docker demonstration is available in:
 
-- Repository structure.
-- Dockerfile stages.
-- Docker Compose services.
-- Secure configuration generation.
-- Application deployment.
-- Container health checks.
-- REST API accessibility.
-- Non-root execution.
-- Database persistence.
-- Containerized tests.
+- [Docker-Demo.mp4](Docker-Demo.mp4)
+- [Companion technical commentary](README-VIDEO.md)
 
-Video link or submitted filename: To be added.
+The video is a silent screen recording lasting approximately
+7 minutes and 21 seconds, containing ten navigable chapters.
+
+| Timestamp | Demonstration |
+|---|---|
+| 00:00 | Repository structure |
+| 00:18 | Multi-stage Dockerfile |
+| 00:33 | Docker Compose configuration |
+| 01:23 | Secure credential management |
+| 01:57 | Live application deployment |
+| 03:08 | Networking and runtime security |
+| 03:55 | Database persistence |
+| 05:19 | Docker CLI skills |
+| 06:04 | Containerized testing |
+| 06:32 | Native Docker lifecycle and image build |
+
+The recording demonstrates Docker knowledge and practical skills
+using the independently maintained CampusFlow backend module.
+
+The demonstration includes native Docker commands, image retrieval,
+standalone container execution, multi-stage image construction,
+Docker Compose orchestration, secure runtime configuration,
+internal service discovery, persistent storage and automated
+testing.
+
+The successful containerized test run is documented through
+the retained test container and its exported Gradle report,
+which confirms that all 82 tests passed.
+
+The database persistence experiment demonstrates that data
+survives container removal and recreation without deleting
+the associated named volume.
+
+Temporary demonstration tables were removed after recording.
+The application schema was preserved, and both the independent
+TFSD deployment and original CampusFlow deployment were
+subsequently verified healthy.
+
+The companion README provides precise chapter timestamps,
+recorded commands, observed results, technical explanations
+and verification limitations.
+
+The recording focuses exclusively on my individual backend
+module. It does not claim to demonstrate deployment of the
+complete collaborative semester project.
 
 ---
 
@@ -2168,7 +2204,12 @@ The workflow interface provides access to:
 | Runtime security verification | Passed |
 | Database migrations | 9/9 successful |
 | Database persistence experiment | Identical record recovered after container recreation |
-| Docker demonstration video | Pending |
+| Docker demonstration video | [Docker-Demo.mp4](Docker-Demo.mp4) |
+| Video technical commentary | [README-VIDEO.md](README-VIDEO.md) |
+| Video duration | Approximately 7 minutes 21 seconds |
+| Video chapters | 10 |
+| Post-demonstration database cleanup | Verified |
+| Independent and original deployment health | Both UP |
 | Automated GitHub Release | [CampusFlow v0.1.1](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases/tag/v0.1.1) |
 | Generated changelog | 5/5 commits verified against Git history |
 | Release skipped on normal push | Actions run 52676502946 |
@@ -2242,8 +2283,19 @@ TFSD deployment reported healthy states after verification.
 The technical implementation and verification of all
 TODO 6 requirements are complete.
 
-The remaining work consists of recording the Docker
-demonstration video and preparing the assignment submission.
+The Docker demonstration video and its companion technical
+commentary complete the practical Docker evidence.
+
+All five technical assessment criteria of TODO 6 have been
+addressed through implementation, experimental verification,
+automated workflow execution and supporting documentation.
+
+The repository, published documentation, automated release,
+test reports, changelog and demonstration video provide
+the supporting evidence for assessment.
+
+The reported verification results describe technical outcomes
+and do not constitute officially awarded marks.
 
 ---
 
