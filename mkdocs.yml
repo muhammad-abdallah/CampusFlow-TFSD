@@ -1,0 +1,101 @@
+site_name: CampusFlow
+site_description: CampusFlow backend technical documentation
+site_author: Muhammad Abdallah
+site_url: https://muhammad-abdallah.github.io/CampusFlow-TFSD/
+
+repo_name: CampusFlow-TFSD
+repo_url: https://github.com/muhammad-abdallah/CampusFlow-TFSD
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+site_dir: site
+
+strict: true
+
+theme:
+  name: material
+  language: en
+  font: false
+
+  icon:
+    repo: fontawesome/brands/github
+
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+
+    - scheme: slate
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+
+  - Getting started:
+      - Docker deployment: docker.md
+      - Development: development.md
+      - Demonstration and handover: handover.md
+
+  - Architecture:
+      - System architecture: architecture.md
+      - Database: database.md
+
+  - API reference:
+      - OpenAPI: openapi.md
+      - Authentication: auth-api.md
+      - Facility discovery: discovery-api.md
+      - Telemetry: telemetry-api.md
+      - Commands and measurements: commands-measurements-api.md
+      - Analytics: analytics-api.md
+
+  - Engineering:
+      - Testing: testing.md
+      - Continuous integration: ci.md
+      - Release procedure: release.md
+
+  - TFSD:
+      - Assessment documentation: https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/README-TFSD.md
+
+copyright: Copyright &copy; Muhammad Abdallah

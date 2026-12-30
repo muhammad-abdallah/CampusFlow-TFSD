@@ -73,7 +73,7 @@ The application is a modular monolith, organized by feature under `src/main/java
 
 ## Verify, document, release
 
-Run `bash scripts/campusflow-docker.sh --verify` to execute the full test suite and local runtime smoke checks. GitLab CI is configured to run the Gradle build and publish JUnit reports and the JAR, but the team pipeline has not yet been executed. See [verification](docs/testing.md) for evidence and [release checklist](docs/release.md) for the remaining release gates.
+Run `bash scripts/campusflow-docker.sh --verify` to execute the full test suite and local runtime smoke checks. GitHub Actions automatically builds and tests the independent backend on Java 21 and Java 25, performs Gitleaks security analysis, and publishes build artifacts and test reports. Version-tag pushes trigger automated GitHub Releases. The collaborative semester project retains its separate GitLab CI configuration. See [verification](docs/testing.md) for evidence and [release checklist](docs/release.md) for the remaining release gates.
 
 ## Documentation
 

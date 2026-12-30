@@ -44,3 +44,7 @@ application-local.yaml
 application-local.properties
 *.pem
 *.key
+
+### Documentation website ###
+/.venv-docs/
+/site/

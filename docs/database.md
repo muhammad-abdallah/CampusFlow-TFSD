@@ -55,7 +55,7 @@ The composite device/facility foreign keys additionally enforce that readings an
 | V8 | Favorites |
 | V9 | Notifications and preferences |
 
-Source of truth: [`src/main/resources/db/migration`](../src/main/resources/db/migration). Never edit an already applied migration for a schema change; add a new version and verify upgrades. Database integration tests exercise schema constraints and entity mapping.
+Source of truth: [`src/main/resources/db/migration`](https://github.com/muhammad-abdallah/CampusFlow-TFSD/tree/main/src/main/resources/db/migration). Never edit an already applied migration for a schema change; add a new version and verify upgrades. Database integration tests exercise schema constraints and entity mapping.
 
 ## Integrity, querying and persistence
 

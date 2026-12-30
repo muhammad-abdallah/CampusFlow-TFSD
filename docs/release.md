@@ -12,7 +12,7 @@ and automated release publication.
 
 The workflow is defined in:
 
-[GitHub Actions workflow](../.github/workflows/ci.yml)
+[GitHub Actions workflow](https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/.github/workflows/ci.yml)
 
 Every push triggers:
 
@@ -258,7 +258,7 @@ ls -lh "$RELEASE_DIR"
 The application requires appropriate database and runtime
 configuration before executing a downloaded JAR.
 
-See the [main README](../README.md) and
+See the [main README](https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/README.md) and
 [Docker documentation](docker.md).
 
 ## 10. Failure handling and limitations
@@ -334,4 +334,4 @@ For known application limitations, see
 Detailed implementation explanations, experimental results
 and assessment evidence are available in:
 
-[TFSD TODO 6 assessment README](../README-TFSD.md).
+[TFSD TODO 6 assessment README](https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/README-TFSD.md).

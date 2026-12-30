@@ -1223,7 +1223,7 @@ For the Docker deployment:
 - Python 3.
 - Internet access for the initial image build.
 
-Access to the private GitHub repository is also required.
+The GitHub repository is publicly accessible.
 
 ### 10.2 Clone the repository
 
@@ -1395,10 +1395,9 @@ The workflow interface provides access to:
 | Release Java 25 tests | 82/82 passed |
 | Published documentation | Pending |
 
-The repository is currently private.
-
-Repository access must be granted to the instructor before
-the final assignment submission.
+The repository is publicly accessible. Source code, commit
+history, CI workflows, releases and assessment documentation
+can be inspected without a collaborator invitation.
 
 Any temporary pipeline artifacts needed for grading should
 also be preserved in the final submission or release assets.
