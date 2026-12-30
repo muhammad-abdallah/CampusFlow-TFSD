@@ -134,7 +134,7 @@ assessment requirements.
 
 | Requirement | Points | Status |
 |---|---:|---|
-| Docker multi-container deployment and demonstration | 5 | Technical verification performed; final demonstration pending |
+| Docker multi-container deployment and demonstration | 5 | Independent technical verification complete; video pending |
 | Automated build and test matrix | 1 | Implemented and verified |
 | Automated analysis on commits | 1 | Implemented and verified |
 | Automated releases, artifacts, reports and changelog | 2 | Implemented and verified |
@@ -329,86 +329,450 @@ deployments.
 
 ### 4.10 Experimental verification
 
-The existing Docker implementation was
-audited using a clean Git worktree of the team backend baseline
-at commit `e450f8d`.
+#### 4.10.1 Preliminary audit
 
-An independent Compose project, database volume, network,
-credential file and host port were used.
+The original Docker implementation was audited using a
+clean Git worktree of the team backend at commit `e450f8d`.
 
-The following results were obtained:
+This preliminary audit verified containerized compilation
+and testing, database initialization, runtime deployment,
+security configuration and persistent storage.
 
-| Experiment | Observed result |
+The final verification described below was subsequently
+performed directly from the independent CampusFlow-TFSD
+repository.
+
+#### 4.10.2 Final independent verification environment
+
+The independent repository was verified at commit `0ad14e1`
+with a clean Git working tree.
+
+| Component | Configuration |
 |---|---|
-| Clean-checkout configuration | Successful |
-| Credential generation | Successful |
-| Credential permissions | 600 |
-| Git credential exclusion | Confirmed |
-| Docker Compose validation | Successful |
-| Containerized Gradle build | BUILD SUCCESSFUL |
-| Containerized build duration | 1 minute 50 seconds |
-| Runtime image build | Successful |
-| MariaDB initialization | Healthy |
-| Backend initialization | Healthy |
-| Application health endpoint | UP |
-| Anonymous protected API access | HTTP 401 |
-| Runtime user | UID 10001 |
-| Runtime group | GID 10001 |
-| Dropped capabilities | ALL |
+| Operating system architecture | Linux AMD64 |
+| Docker Engine | 29.1.3 |
+| Docker API | 1.52 |
+| Docker Compose | 2.40.3 |
+| Docker Buildx | 0.30.1 |
+| Gradle Wrapper | 9.9.4 |
+| Runtime Java | Eclipse Temurin 25.0.5.1 LTS |
+| Database image | MariaDB 11.8 |
+| Compose project | campusflow-tfsd-final |
+| Credential file | .env.docker.tfsd-final |
+| Host address | 127.0.0.1:18080 |
+| Available RAM before testing | Approximately 9.9 GiB |
+| Available disk space | Approximately 72 GB |
+
+The selected project namespace was verified to have no
+existing containers, volumes or networks before starting
+the experiment.
+
+Independent database passwords and a JWT signing secret
+were generated using Python's cryptographically secure
+secrets module.
+
+The credential file was verified to be ignored by Git
+and restricted to permission mode 600.
+
+No credential values were printed or committed.
+
+#### 4.10.3 Containerized build and testing
+
+The test image was built using the Dockerfile tests target.
+
+The test database was initialized in an independent
+MariaDB container before the Gradle test execution.
+
+The complete Gradle build was executed inside the
+test container:
+
+```bash
+./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx1g clean build
+```
+
+The Gradle worker count and daemon heap were restricted
+as a precaution against excessive host resource usage.
+
+| Verification | Observed result |
+|---|---|
+| Compose configuration validation | Passed |
+| Test image construction | Successful in 1.4 seconds |
+| Test database initialization | Healthy in 10.6 seconds |
+| Gradle build | BUILD SUCCESSFUL |
+| Gradle execution duration | 1 minute 8 seconds |
+| Executed Gradle tasks | 8 |
+| Test container exit status | 0 |
+| OOMKilled | false |
+| JUnit XML reports | 19 |
+| Total tests | 82 |
+| Passed tests | 82 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped tests | 0 |
+
+All JUnit XML reports and the generated HTML reports were
+copied from the completed test container to an independent
+local evidence directory.
+
+The XML reports were parsed using Python to independently
+calculate the total test count, failures, errors and skipped
+tests.
+
+The HTML test report was also verified to exist.
+
+#### 4.10.4 Detailed test results
+
+| Test suite | Tests passed |
+|---|---:|
+| CampusflowBackendApplicationTests | 1 |
+| AnalyticsApiIntegrationTest | 6 |
+| PredictionModelTest | 2 |
+| CommandsMeasurementsApiIntegrationTest | 7 |
+| DatabaseSchemaIntegrationTest | 10 |
+| PersistenceMappingIntegrationTest | 4 |
+| DeviceCredentialsTest | 2 |
+| OpenApiDisabledIntegrationTest | 1 |
+| OpenApiIntegrationTest | 3 |
+| FacilityConcurrencyIntegrationTest | 1 |
+| FacilityIntegrationTest | 1 |
+| FacilityServiceTest | 7 |
+| DiscoveryApiIntegrationTest | 6 |
+| MeasurementTypeTest | 2 |
+| NotificationRulesTest | 2 |
+| OccupancyApiIntegrationTest | 13 |
+| OccupancyMetricsTest | 3 |
+| WeeklyScheduleTest | 3 |
+| SecurityApiIntegrationTest | 8 |
+| Total | 82 |
+
+The independent Docker execution therefore confirms the
+same successful test count as the Java 21 and Java 25
+GitHub Actions executions.
+
+The test database was stopped after verification to
+release host resources before building the runtime image.
+
+#### 4.10.5 Runtime image verification
+
+The runtime image was built through the package and
+runtime targets of the multi-stage Dockerfile.
+
+| Property | Observed result |
+|---|---|
+| Image name | campusflow-tfsd-final-backend:latest |
+| Image ID prefix | c4c99ff19614 |
+| Operating system | Linux |
+| Architecture | AMD64 |
+| Configured user | 10001:10001 |
+| Entrypoint | java -jar /app/app.jar |
+| Runtime Java | Temurin 25.0.5.1 LTS |
+| Reported Docker disk usage | 561 MB |
+| Reported content size | 165 MB |
+| Image build duration | 42.366 seconds |
+| Application packaging stage | 39.0 seconds |
+
+The application packaging stage was executed successfully.
+
+Some Docker image layers were reused from the local build
+cache. This experiment is therefore not presented as a
+completely uncached image build.
+
+The runtime image contains the packaged Spring Boot
+application and Java runtime rather than the complete
+Gradle development environment.
+
+#### 4.10.6 Multi-container runtime deployment
+
+The backend and database services were deployed using
+Docker Compose.
+
+| Verification | Observed result |
+|---|---|
+| Runtime database volume | Created |
+| MariaDB initialization | Healthy in 11.4 seconds |
+| Backend initialization | Healthy in 21.2 seconds |
+| Total Compose deployment | 21.438 seconds |
+| Repeated Compose startup | 1.088 seconds |
+| Application health | UP |
+| Database health | Healthy |
+| Independent bridge network | Present |
+
+The repeated Compose startup completed successfully
+using the existing healthy services.
+
+The retained, completed test container produced a Compose
+orphan-container warning when the test profile was inactive.
+This was expected and did not prevent runtime deployment.
+
+The test container was deliberately retained to preserve
+access to its test evidence.
+
+#### 4.10.7 Networking and service discovery
+
+The independent deployment uses the bridge network:
+
+`campusflow-tfsd-final_default`
+
+The backend resolved the database service name using:
+
+```bash
+getent hosts db
+```
+
+Observed result:
+
+```text
+172.20.0.2      db
+```
+
+The address is dynamically assigned by Docker and is not
+hardcoded into the backend configuration.
+
+The backend connects to MariaDB through the service name
+using the internal JDBC URL:
+
+`jdbc:mariadb://db:3306/campusflow`
+
+MariaDB has no published host port.
+
+Only the backend HTTP port is published:
+
+`127.0.0.1:18080 -> 8080/tcp`
+
+#### 4.10.8 Runtime security verification
+
+The runtime security configuration was independently
+inspected using Docker metadata, process information
+inside the container and HTTP requests.
+
+| Security property | Observed result |
+|---|---|
+| Runtime UID | 10001 |
+| Runtime GID | 10001 |
 | Privileged execution | false |
-| Database host port publication | None |
-| Named database volume | Correctly mounted |
+| Dropped capabilities | ALL |
+| Effective capabilities of PID 1 | 0000000000000000 |
+| Capability bounding set of PID 1 | 0000000000000000 |
+| NoNewPrivs of PID 1 | 1 |
+| Backend host binding | 127.0.0.1:18080 |
+| Database host port bindings | Empty |
+| Anonymous facilities endpoint | HTTP 401 |
+| Health endpoint | HTTP 200 |
 
-The runtime image build reused cached Docker layers.
+The process security attributes were inspected through
+`/proc/1/status` inside the running backend container.
 
-The clean checkout, independent database initialization and
-runtime deployment were verified, but a completely uncached
-runtime image build was not performed during this experiment.
+The runtime user and group were also independently
+confirmed using the id command.
+
+The protected API request demonstrates that application
+authorization remains active in the Docker deployment.
+
+These checks verify the selected local security controls.
+They are not a comprehensive production security audit.
+
+#### 4.10.9 Database initialization
+
+Flyway successfully initialized the application schema
+inside the isolated MariaDB container.
+
+All nine migrations were verified directly through the
+flyway_schema_history table.
+
+| Version | Migration | Result |
+|---|---|---|
+| V1 | Create facilities | Success |
+| V2 | Create devices | Success |
+| V3 | Create occupancy | Success |
+| V4 | Create users | Success |
+| V5 | Create device commands | Success |
+| V6 | Create sensor measurements | Success |
+| V7 | Create opening hours | Success |
+| V8 | Create favorites | Success |
+| V9 | Create notifications | Success |
+
+The initialized database contained 11 application tables
+and the Flyway schema history table.
+
+No manual application schema creation was required.
+
+The database container was verified to mount:
+
+```text
+volume campusflow-tfsd-final_db-data /var/lib/mysql
+```
 
 ### 4.11 Database persistence experiment
 
-The persistence experiment consisted of:
+#### 4.11.1 Objective
 
-1. Creating a temporary table in the isolated audit database.
-2. Inserting a record with ID 1.
-3. Removing the application and database containers.
-4. Removing their Docker network.
-5. Recreating the services without deleting the database volume.
-6. Querying the database again.
+Verify that application database contents are preserved
+independently of the lifecycle of the runtime containers.
 
-The inserted record was:
+#### 4.11.2 Initial database state
+
+A temporary verification table was created exclusively
+inside the independent TFSD database:
+
+```sql
+CREATE TABLE tfsd6_persistence_probe (
+    id INT PRIMARY KEY,
+    message VARCHAR(100) NOT NULL
+);
+
+INSERT INTO tfsd6_persistence_probe
+VALUES (1, 'CampusFlow Docker persistence verified');
+```
+
+The inserted record was queried successfully.
+
+#### 4.11.3 Container removal
+
+The backend and database containers were stopped and
+removed using the isolated Compose project.
+
+```bash
+cf stop backend db
+cf rm -f backend db
+```
+
+The named volumes were deliberately preserved.
+
+Docker confirmed that the following volumes still existed:
+
+- campusflow-tfsd-final_db-data
+- campusflow-tfsd-final_test-data
+- campusflow-tfsd-final_gradle-cache
+
+#### 4.11.4 Container recreation
+
+The runtime deployment was recreated using:
+
+```bash
+cf up -d --no-build --wait --wait-timeout 240 backend
+```
+
+| Service | Previous container ID | New container ID |
+|---|---|---|
+| Backend | d7e2898b25cb | 193fee94d26e |
+| MariaDB | f7f52994e543 | c3de8f32cc14 |
+
+The different container identities demonstrate that both
+containers were removed and recreated rather than merely
+restarted.
+
+The existing database volume was attached to the newly
+created MariaDB container.
+
+| Measurement | Observed result |
+|---|---|
+| MariaDB health | 6.3 seconds |
+| Backend health | 16.2 seconds |
+| Total recreation duration | 16.347 seconds |
+
+#### 4.11.5 Persistence verification
+
+After container recreation, the following query was
+executed again:
+
+```sql
+SELECT * FROM tfsd6_persistence_probe;
+```
+
+The recovered record was identical:
 
 ```text
 id    message
-1     TFSD6 persistence verified
+1     CampusFlow Docker persistence verified
 ```
 
-After recreating the containers, the same record was recovered.
+The experiment therefore confirms that database contents
+survive removal and recreation of the containers when the
+named database volume is retained.
 
-This experimentally confirms that the named Docker volume
-preserves database data independently of container lifecycles.
+#### 4.11.6 Cleanup
 
-Both recreated services also returned to a healthy state.
+The temporary verification table was removed:
+
+```sql
+DROP TABLE tfsd6_persistence_probe;
+```
+
+Both the original and independent TFSD applications
+reported a healthy state after the experiment.
 
 ### 4.12 Isolation from the semester project
 
-The existing CampusFlow deployment on port 8080
-was verified healthy after the isolated Docker audit.
+#### 4.12.1 Independent runtime environments
 
-The independent audit deployment used port 18080.
+The original CampusFlow deployment and the independent
+TFSD deployment use different Compose project namespaces,
+credentials, networks, volumes and published host ports.
 
-The original deployment returned:
+| Property | Original project | TFSD project |
+|---|---|---|
+| Project namespace | campusflow-backend | campusflow-tfsd-final |
+| Host port | 8080 | 18080 |
+| Database volume | campusflow-backend_db-data | campusflow-tfsd-final_db-data |
+| Credential configuration | Original local environment | Independent local environment |
+
+No original application database volume was removed or
+modified by the TFSD experiment.
+
+All container removal commands targeted only the
+independent TFSD project.
+
+#### 4.12.2 Final health verification
+
+Both application health endpoints returned:
 
 ```json
 {"groups":["liveness","readiness"],"status":"UP"}
 ```
 
-The audit confirmed that independent Compose projects can run
-simultaneously without sharing database volumes or host ports.
+| Application | Final observed health |
+|---|---|
+| Original CampusFlow on port 8080 | UP |
+| Independent CampusFlow-TFSD on port 18080 | UP |
 
-The final Docker demonstration will be performed directly
-from this independent GitHub repository to confirm that the
-same deployment properties remain reproducible here.
+The independent repository remained clean throughout
+the final technical experiment.
+
+No tracked application source files or Docker
+configuration files required modification.
+
+#### 4.12.3 Verification boundaries
+
+The Docker verification demonstrates:
+
+- Multi-stage image construction.
+- Containerized application builds and tests.
+- Multi-container orchestration.
+- Independent runtime and test databases.
+- Service discovery and internal networking.
+- Health-based service dependencies.
+- Named-volume persistence.
+- Non-root execution and runtime security controls.
+- Controlled container removal and recreation.
+- Isolation from another running Compose project.
+
+The measured execution times are specific to the
+verification machine and its existing Docker cache.
+
+The cause of an earlier host freeze during preliminary
+testing was not conclusively established. The final
+containerized build completed successfully without an
+out-of-memory termination of the test container.
+
+This repository contains the individual backend module.
+The frontend, Android application and physical device
+gateway are outside the scope of this Docker experiment.
+
+The Docker demonstration is intended to establish
+practical Docker knowledge and skills using a functional
+backend application and its database.
+
+**Technical verification status: Complete.**
 
 ### 4.13 Demonstration video
 
@@ -1526,41 +1890,146 @@ git clone https://github.com/muhammad-abdallah/CampusFlow-TFSD.git
 cd CampusFlow-TFSD
 ```
 
-### 10.3 Generate local configuration
+### 10.3 Generate independent local configuration
+
+The following commands are intended for a fresh clone
+on a machine with Docker and Docker Compose installed.
+
+Use a separate Compose project and credential file to
+avoid interfering with other CampusFlow deployments.
+
+Before proceeding, ensure that port 18080 is available
+and that the project namespace campusflow-tfsd-repro
+does not contain existing resources.
 
 ```bash
-bash scripts/campusflow-docker.sh --setup
+docker ps -a \
+  --filter label=com.docker.compose.project=campusflow-tfsd-repro
+
+docker volume ls \
+  --filter label=com.docker.compose.project=campusflow-tfsd-repro
+
+docker network ls \
+  --filter label=com.docker.compose.project=campusflow-tfsd-repro
 ```
 
-This prepares the local credential file and validates
-the Docker Compose configuration.
+For the first execution, these resource lists should be empty.
 
-The generated credentials must remain private.
+Verify that Git ignores the credential file:
+
+```bash
+git check-ignore .env.docker.tfsd-repro
+```
+
+Generate the independent credentials:
+
+```bash
+python3 - <<'PYTHON'
+import os
+import secrets
+import base64
+
+os.umask(0o077)
+
+with open(".env.docker.tfsd-repro", "x") as f:
+    for key in [
+        "CF_DOCKER_DB_PASSWORD",
+        "CF_DOCKER_ROOT_PASSWORD",
+        "CF_DOCKER_TEST_PASSWORD",
+        "CF_DOCKER_TEST_ROOT_PASSWORD"
+    ]:
+        f.write(f"{key}={secrets.token_hex(32)}\n")
+
+    jwt = base64.b64encode(secrets.token_bytes(32)).decode()
+
+    f.write(f"CF_DOCKER_JWT_SECRET={jwt}\n")
+    f.write("CF_DOCKER_PORT=18080\n")
+    f.write("CF_DOCKER_DOCS_ENABLED=false\n")
+
+print("Independent credentials generated.")
+PYTHON
+
+stat -c '%a %n' .env.docker.tfsd-repro
+```
+
+On Linux, the expected file permission mode is 600.
+
+The credential generation command refuses to overwrite
+an existing credential file.
+
+For subsequent executions, reuse the existing credentials
+if the associated database volumes are retained.
+
+Never print, publish or commit credential values.
+
+Define the following temporary Bash helper:
+
+```bash
+cf() (
+    unset CF_DOCKER_DB_PASSWORD \
+          CF_DOCKER_ROOT_PASSWORD \
+          CF_DOCKER_TEST_PASSWORD \
+          CF_DOCKER_TEST_ROOT_PASSWORD \
+          CF_DOCKER_JWT_SECRET \
+          CF_DOCKER_PORT \
+          CF_DOCKER_DOCS_ENABLED \
+          CF_DOCKER_CORS_ORIGINS
+
+    docker compose \
+      --env-file .env.docker.tfsd-repro \
+      --project-name campusflow-tfsd-repro \
+      "$@"
+)
+```
+
+The helper explicitly targets the reproduction project
+and prevents inherited CampusFlow configuration variables
+from overriding its credential file.
+
+Validate the configuration:
+
+```bash
+cf --profile test config --quiet
+cf --profile test config --services
+cf --profile test config --volumes
+```
 
 ### 10.4 Deploy the application using Docker Compose
 
-For an isolated TFSD deployment, use the Compose project
-name `campusflow-tfsd` and host port 18080.
-
-First ensure that the selected port and project name
-are not already in use.
+Execute:
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  up -d --build --wait --wait-timeout 240 backend
+cf up -d --build --wait --wait-timeout 240 backend
 ```
 
-Docker Compose builds the backend image and starts the
-backend together with its database dependency.
+The helper executes Docker Compose up using the selected
+credential file and independent project namespace.
+
+Docker Compose builds the backend image, creates the
+required runtime resources, initializes MariaDB and
+starts the application.
+
+The backend is started after its database becomes healthy.
 
 ### 10.5 Inspect running containers
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd ps
+cf ps -a
+```
+
+The backend and database should both report healthy.
+
+Inspect the runtime identity:
+
+```bash
+cf exec -T backend id
+cf exec -T backend java -version
+```
+
+Expected application identity:
+
+```text
+uid=10001(campusflow) gid=10001(campusflow)
 ```
 
 ### 10.6 Verify application health
@@ -1594,28 +2063,27 @@ HTTP status: 401
 Build the test image:
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  --profile test build tests
+cf --profile test build tests
 ```
 
 Start the independent test database:
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  --profile test up -d --wait db-test
+cf --profile test up -d --wait --wait-timeout 180 db-test
 ```
 
-Execute the tests:
+Execute the complete Gradle build:
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  --profile test run --rm --no-deps tests
+cf --profile test run \
+  --rm \
+  --no-deps \
+  tests \
+  ./gradlew \
+  --no-daemon \
+  --max-workers=2 \
+  -Dorg.gradle.jvmargs=-Xmx1g \
+  clean build
 ```
 
 Expected result:
@@ -1624,31 +2092,47 @@ Expected result:
 BUILD SUCCESSFUL
 ```
 
-Stop the test database:
+The verified application revision contains 82 automated
+tests across 19 test suites.
+
+The worker and Gradle heap restrictions are precautionary
+settings for resource-constrained verification machines.
+
+This reproduction command removes the completed test
+container automatically.
+
+To preserve JUnit and HTML reports, omit --rm, give the
+test container a unique name and copy the reports using
+docker cp before removing the container.
+
+The relevant container paths are:
+
+- /workspace/build/test-results/test
+- /workspace/build/reports
+
+Stop the independent test database:
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  --profile test stop db-test
+cf --profile test stop db-test
 ```
 
 ### 10.9 Stop the application
 
 ```bash
-CF_DOCKER_PORT=18080 docker compose \
-  --env-file .env.docker \
-  -p campusflow-tfsd \
-  --profile test down
+cf --profile test down
 ```
 
-The database volumes are preserved.
+This removes the reproduction project's containers and
+network while preserving its named database volumes.
 
-Do not append `-v` unless permanent deletion of the
+Do not append -v unless permanent deletion of the
 database contents is intended.
 
 Do not regenerate the credential file while retaining
 previously initialized database volumes.
+
+Never use global Docker cleanup commands as part of
+this reproduction procedure.
 
 ### 10.10 Inspect GitHub Actions
 
@@ -1679,6 +2163,11 @@ The workflow interface provides access to:
 | Automated security analysis | Actions run 52258608010 |
 | Java 21 test results | 82/82 passed |
 | Java 25 test results | 82/82 passed |
+| Independent Docker test results | 82/82 passed; 19 JUnit XML reports |
+| Independent runtime deployment | Backend and MariaDB healthy |
+| Runtime security verification | Passed |
+| Database migrations | 9/9 successful |
+| Database persistence experiment | Identical record recovered after container recreation |
 | Docker demonstration video | Pending |
 | Automated GitHub Release | [CampusFlow v0.1.1](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases/tag/v0.1.1) |
 | Generated changelog | 5/5 commits verified against Git history |
@@ -1739,9 +2228,22 @@ executions and a controlled branch experiment.
 All four CI/CD requirements of TODO 6 have therefore been
 implemented and technically verified.
 
-The remaining work consists of final Docker verification,
-recording the demonstration video and preparing the
-assignment submission.
+Final Docker verification has been completed directly
+from the independent TFSD repository.
+
+All 82 containerized tests passed. The runtime application,
+database initialization, service discovery, selected
+security controls and database persistence were verified
+through practical experiments.
+
+Both the original CampusFlow deployment and the independent
+TFSD deployment reported healthy states after verification.
+
+The technical implementation and verification of all
+TODO 6 requirements are complete.
+
+The remaining work consists of recording the Docker
+demonstration video and preparing the assignment submission.
 
 ---
 
