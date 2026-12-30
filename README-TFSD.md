@@ -137,7 +137,7 @@ assessment requirements.
 | Docker multi-container deployment and demonstration | 5 | Technical verification performed; final demonstration pending |
 | Automated build and test matrix | 1 | Implemented and verified |
 | Automated analysis on commits | 1 | Implemented and verified |
-| Automated releases, artifacts, reports and changelog | 2 | In progress |
+| Automated releases, artifacts, reports and changelog | 2 | Implemented and verified |
 | Automated documentation publication | 1 | Pending |
 | **Total** | **10** | |
 
@@ -604,8 +604,8 @@ The build artifacts contain the executable Spring Boot JAR.
 
 Artifacts are retained for 14 days.
 
-Permanent release assets will be handled separately through
-the automated release workflow.
+The automated release workflow publishes persistent build
+artifacts and test reports, as described in Section 7.
 
 ### 5.9 Requirement status
 
@@ -805,31 +805,356 @@ successfully executed following a Git push.
 
 ### 7.1 Objective
 
-Automatically create a GitHub Release when a version tag
-is pushed, provided that the required build and test jobs
-have completed successfully.
+Automatically publish a GitHub Release when a version tag
+is pushed, provided that all required build, test and
+security analysis jobs complete successfully.
 
-The release must include:
+Each release includes:
 
-- Executable application build artifacts.
-- Automated test reports.
-- An automatically generated changelog.
-- A reference to the corresponding Git version tag.
+- Executable application artifacts for Java 21 and Java 25.
+- HTML and XML automated test reports.
+- A changelog generated from Git history.
+- A reference to the corresponding CI execution.
 
-The changelog must be generated from Git history since
-the previous version tag.
+### 7.2 Versioning strategy
 
-### 7.2 Implementation
+The project uses version numbers in the form MAJOR.MINOR.PATCH.
 
-Pending.
+Annotated Git tags identify individual application versions.
 
-### 7.3 Verification
+| Tag | Purpose |
+|---|---|
+| `v0.1.0` | Original verified backend baseline |
+| `v0.1.1` | First automatically published release |
 
-Pending.
+The original baseline tag points to commit `0298894`.
 
-### 7.4 Release evidence
+The first automated release points to commit `fd68506`.
 
-To be added after successful implementation.
+The application version declared in `build.gradle` must match
+the version represented by the Git tag.
+
+The workflow validates this correspondence before publishing
+a release.
+
+### 7.3 Workflow architecture
+
+Release automation is implemented as an additional job in:
+
+`.github/workflows/ci.yml`
+
+The release job depends on the existing Java build and test
+matrix and the Gitleaks security analysis job.
+
+```mermaid
+flowchart TD
+    A[Git push] --> B[Build and test Java 21]
+    A --> C[Build and test Java 25]
+    A --> D[Gitleaks security analysis]
+    B --> E{All required jobs passed?}
+    C --> E
+    D --> E
+    E -->|No| F[Release blocked]
+    E -->|Yes| G{Version tag push?}
+    G -->|No| H[CI completed without release]
+    G -->|Yes| I[Download verified CI artifacts]
+    I --> J[Package release assets]
+    J --> K[Generate changelog]
+    K --> L[Publish GitHub Release]
+```
+
+The dependency configuration is:
+
+```yaml
+needs:
+  - build-and-test
+  - secret-analysis
+```
+
+The release condition is:
+
+```yaml
+if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+```
+
+The release job additionally validates that the tag follows
+the expected version format.
+
+Normal branch pushes and pull requests continue to execute
+continuous integration without publishing a release.
+
+### 7.4 Release permissions and security
+
+The general workflow uses read-only repository permissions.
+
+Only the release job receives:
+
+```yaml
+permissions:
+  contents: write
+```
+
+The release is published using GitHub CLI and the temporary
+GitHub Actions workflow token.
+
+No personal access token or permanent release credential
+is stored in the repository.
+
+Git checkout credentials are not persisted.
+
+The `--verify-tag` option prevents GitHub CLI from silently
+creating a missing release tag.
+
+### 7.5 Artifact collection
+
+The release job downloads artifacts produced by the preceding
+build and test jobs in the same workflow execution.
+
+This avoids rebuilding the application after verification.
+
+For each Java version, the release job verifies that:
+
+- The expected build-artifact directory exists.
+- Exactly one non-plain JAR is present.
+- The corresponding test-report directory exists.
+- JUnit XML reports are present.
+
+The executable JARs are renamed to include the application
+version and Java version.
+
+The test reports are packaged into separate ZIP archives.
+
+### 7.6 Automatic changelog generation
+
+The complete Git history is retrieved using a checkout
+with `fetch-depth: 0`.
+
+The previous version tag is selected from the first-parent
+history preceding the tagged commit:
+
+```bash
+git describe --tags --first-parent --abbrev=0 --match 'v[0-9]*' HEAD^
+```
+
+The changelog is generated from the commits between the
+previous tag and the current release commit.
+
+For the first automated release, the corresponding range is:
+
+```bash
+git log --format='- %s (%h)' v0.1.0..v0.1.1
+```
+
+The generated changelog contains:
+
+- Current release version.
+- Previous version tag.
+- Commit messages and abbreviated commit hashes.
+- Build and test verification results.
+- Security analysis result.
+- Link to the corresponding GitHub Actions execution.
+
+The same generated Markdown file is used both as the
+GitHub Release description and as a downloadable asset.
+
+A previous version tag is required by this implementation.
+The initial baseline tag was therefore established before
+activating automated release publication.
+
+### 7.7 Verification: normal branch push
+
+The workflow was first tested using a normal push to `main`.
+
+Pipeline:
+
+https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52676502946
+
+| Job | Result | Duration |
+|---|---|---|
+| Java 21 build and tests | Success | 2m 7s |
+| Java 25 build and tests | Success | 2m 31s |
+| Gitleaks security analysis | Success | 11s |
+| Publish GitHub Release | Skipped | 0s |
+
+Total workflow duration: 2 minutes 34 seconds.
+
+All four expected CI artifacts were published.
+
+The GitHub CLI command `gh release list` confirmed that
+no release had been created.
+
+This verifies that release publication does not occur
+during an ordinary branch push.
+
+### 7.8 Verification: version-tag push
+
+The first automated release was triggered using:
+
+```bash
+git tag -a v0.1.1 fd68506 -m "CampusFlow backend v0.1.1 - automated CI/CD release"
+git push origin v0.1.1
+```
+
+These commands describe the completed experiment and
+should not be repeated for the existing tag.
+
+The resulting workflow execution is available at:
+
+https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52677101647
+
+All required build, test and security analysis jobs passed.
+
+The release was automatically published by
+`github-actions[bot]`.
+
+Published release:
+
+https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases/tag/v0.1.1
+
+The release is published as a regular release, not a draft
+or prerelease.
+
+### 7.9 Published release assets
+
+| Asset | Purpose | Size |
+|---|---|---:|
+| `campusflow-v0.1.1-java21.jar` | Java 21 executable application | 61.89 MiB |
+| `campusflow-v0.1.1-java25.jar` | Java 25 executable application | 61.89 MiB |
+| `test-reports-java21.zip` | Java 21 test reports | 161.75 KiB |
+| `test-reports-java25.zip` | Java 25 test reports | 161.76 KiB |
+| `CHANGELOG.md` | Automatically generated changelog | 668 bytes |
+
+GitHub also provides source-code archives automatically.
+
+Unlike the temporary CI artifacts, the release assets
+remain available with the published release unless
+explicitly removed.
+
+### 7.10 Independent release asset verification
+
+All five release assets were downloaded into an isolated
+directory outside the source repository.
+
+```bash
+RELEASE_DIR=$(mktemp -d)
+gh release download v0.1.1 --dir "$RELEASE_DIR"
+```
+
+The downloaded files were independently inspected using
+Python's ZIP, XML and binary-data processing libraries.
+
+The verification examined archive integrity, executable
+JAR manifests, application bytecode, test results and
+changelog contents.
+
+| Verification | Java 21 | Java 25 |
+|---|---|---|
+| JAR archive integrity | PASS | PASS |
+| Application classes | 117 | 117 |
+| Class-file major version | 65 | 69 |
+| Expected bytecode version | PASS | PASS |
+| Spring Boot executable manifest | PASS | PASS |
+| Implementation version | 0.1.1 | 0.1.1 |
+| Spring Boot version | 4.2.1 | 4.2.1 |
+| Test-report ZIP integrity | PASS | PASS |
+| XML test reports | 19 | 19 |
+| Tests executed | 82 | 82 |
+| Tests passed | 82 | 82 |
+| Failures | 0 | 0 |
+| Errors | 0 | 0 |
+| Skipped | 0 | 0 |
+| HTML report index | Present | Present |
+
+The executable JAR manifests contain:
+
+```text
+Main-Class: org.springframework.boot.loader.launch.JarLauncher
+Start-Class: com.campusflow.backend.CampusflowBackendApplication
+Spring-Boot-Version: 4.2.1
+Implementation-Version: 0.1.1
+```
+
+The inspected application classes use different class-file
+major versions appropriate to their respective Java targets.
+
+This confirms that the two published artifacts were
+compiled for their intended Java versions.
+
+The downloaded reports contain a total of 164 successful
+test executions, with no failures, errors or skipped tests.
+
+The downloaded JARs were inspected but were not separately
+launched during this asset verification experiment.
+
+### 7.11 Changelog accuracy verification
+
+The downloaded `CHANGELOG.md` was compared programmatically
+against the actual Git history between `v0.1.0` and `v0.1.1`.
+
+| Metric | Result |
+|---|---|
+| Expected commits | 5 |
+| Published commits | 5 |
+| Missing commits | 0 |
+| Unexpected commits | 0 |
+| Exact changelog comparison | PASS |
+
+The generated changelog includes precisely the commits
+introduced after the original baseline.
+
+No manual editing of the generated release description
+was required.
+
+### 7.12 Reproducing future releases
+
+For a subsequent release:
+
+1. Select an unused version number.
+2. Update the version in `build.gradle`.
+3. Commit and push the changes.
+4. Verify that the normal CI workflow passes.
+5. Create an annotated tag matching the application version.
+6. Push the tag.
+7. Monitor the automatically triggered workflow.
+8. Inspect the published release and its assets.
+
+Existing version tags must not be overwritten merely to
+repeat a release demonstration.
+
+Published releases can be inspected using:
+
+```bash
+gh release list
+gh release view v0.1.1
+```
+
+### 7.13 Failure handling and limitations
+
+The release job depends on the successful completion of
+both the Java matrix and the security analysis.
+
+A failed required job prevents the release job from running.
+
+Version mismatches, missing build artifacts, missing test
+reports or changelog generation failures also prevent
+the publication command from being reached.
+
+A deliberately failing test was not introduced during
+the verification experiments.
+
+The release dependency mechanism is configured, while the
+successful publication and normal-push exclusion scenarios
+have been experimentally verified.
+
+### 7.14 Requirement status
+
+Implemented and experimentally verified.
+
+The application has been automatically released with two
+executable build artifacts, two complete test-report archives
+and an accurate changelog generated from Git history.
+
+All independent release asset inspections passed.
 
 ---
 
@@ -1061,8 +1386,13 @@ The workflow interface provides access to:
 | Java 21 test results | 82/82 passed |
 | Java 25 test results | 82/82 passed |
 | Docker demonstration video | Pending |
-| Automated GitHub Release | Pending |
-| Generated changelog | Pending |
+| Automated GitHub Release | [CampusFlow v0.1.1](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases/tag/v0.1.1) |
+| Generated changelog | 5/5 commits verified against Git history |
+| Release skipped on normal push | Actions run 52676502946 |
+| Successful automated release | Actions run 52677101647 |
+| Release asset verification | 5/5 assets verified |
+| Release Java 21 tests | 82/82 passed |
+| Release Java 25 tests | 82/82 passed |
 | Published documentation | Pending |
 
 The repository is currently private.
@@ -1097,9 +1427,13 @@ The independent TFSD repository preserves the original
 backend development history while separating experimentation
 with CI/CD from the collaborative semester project.
 
-The remaining work consists of automated release publication,
-changelog generation, documentation deployment and preparation
-of the final demonstration evidence.
+Automated release publication has been implemented and
+verified through a successful tagged release, independent
+inspection of the downloadable artifacts and exact comparison
+of the generated changelog against Git history.
+
+The remaining work consists of documentation deployment
+and preparation of the final Docker demonstration evidence.
 
 This document will be updated after each implementation
 milestone.
