@@ -37,12 +37,12 @@ sequenceDiagram
     participant A as REST API / service
     participant D as MariaDB
     G->>A: POST /occupancy/events (key, UUID, sequence, absolute count)
-    A->>D: Authenticate device; lock relevant rows
+    A->>D: Authenticate device and lock relevant rows
     A->>D: Check duplicate / sequence and authoritative source
     alt Exact retry
         A-->>G: 200 DUPLICATE
     else New accepted event
-        A->>D: Persist history; update state if applicable
+        A->>D: Persist history and update state if applicable
         A->>D: Persist eligible notifications in transaction
         A-->>G: 201 APPLIED or HISTORICAL
     else Invalid or conflicting event
@@ -64,7 +64,7 @@ sequenceDiagram
     Admin->>API: POST /devices/{id}/commands (SET_OCCUPANCY)
     G->>API: GET /devices/{id}/commands/pending
     API-->>G: Pending command
-    Note over G: Apply correction once; physical behavior to verify
+    Note over G: Apply correction once (physical behavior to verify)
     G->>API: PATCH /devices/{id}/commands/{commandId}
     G->>API: POST /occupancy/events (new absolute reading)
     Admin->>API: GET /facilities/{id}/occupancy
