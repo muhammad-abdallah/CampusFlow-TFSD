@@ -1,5 +1,14 @@
 # CampusFlow — Backend
 
+[![CI](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/workflows/ci.yml)
+[![Documentation](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/workflows/docs.yml)
+[![Release](https://img.shields.io/github/v/release/muhammad-abdallah/CampusFlow-TFSD)](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases)
+
+**[Technical documentation website](https://muhammad-abdallah.github.io/CampusFlow-TFSD/)** |
+**[TFSD assessment](README-TFSD.md)** |
+**[Releases](https://github.com/muhammad-abdallah/CampusFlow-TFSD/releases)**
+
+
 CampusFlow is a semester project for the CPS2 master's programme. The backend provides a REST API for discovering campus facilities, reporting their occupancy and environmental measurements, and managing student preferences. It connects the web and Android clients to the registered device gateway and stores their data in a relational database.
 
 ## Features
@@ -14,7 +23,7 @@ The backend has been tested with synthetic devices. Integration with the actual 
 
 ## Technology
 
-Java 25, Spring Boot 4.2.1, Spring MVC, Spring Security, Spring Data JPA/Hibernate, MariaDB 11.8, Flyway, Gradle Wrapper 9.9.4, JUnit 5/Mockito, springdoc OpenAPI, Docker Compose and GitLab CI. The dependency versions are defined in `build.gradle`, `gradle/wrapper/gradle-wrapper.properties` and `compose.yaml`.
+Java 25, Spring Boot 4.2.1, Spring MVC, Spring Security, Spring Data JPA/Hibernate, MariaDB 11.8, Flyway, Gradle Wrapper 9.9.4, JUnit 5/Mockito, springdoc OpenAPI, Docker Compose, GitHub Actions, GitLab CI and Material for MkDocs. The dependency versions are defined in `build.gradle`, `gradle/wrapper/gradle-wrapper.properties` and `compose.yaml`.
 
 ## Quick start
 

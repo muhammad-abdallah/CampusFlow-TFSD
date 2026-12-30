@@ -95,6 +95,49 @@ deployment method.
 
 ---
 
+## Automated documentation publication
+
+The independent repository automatically publishes its
+technical documentation using Material for MkDocs and
+GitHub Pages.
+
+The documentation workflow is defined in
+[docs.yml](https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/.github/workflows/docs.yml).
+
+It builds the website in strict mode and deploys the
+generated artifact exclusively following pushes to main.
+
+Application verification and documentation deployment
+are independent workflows.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Strict documentation build | Passed |
+| Initial publication | Passed |
+| Public HTTP requests | 17/17 successful |
+| Automatic redeployment | Passed |
+| Non-main application CI | Passed |
+| Non-main documentation deployment | Not triggered |
+
+### Reproduce locally
+
+```bash
+python3 -m venv .venv-docs
+.venv-docs/bin/python -m pip install -r requirements-docs.txt
+.venv-docs/bin/python -m mkdocs build --strict
+```
+
+### Published resources
+
+- [Documentation website](https://muhammad-abdallah.github.io/CampusFlow-TFSD/)
+- [Initial deployment](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52681847506)
+- [Automatic redeployment](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52683556642)
+- [Branch restriction experiment](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52683853167)
+
+---
+
 ## GitLab CI — collaborative project
 
 The GitLab pipeline runs a Java 25 build against a disposable MariaDB 11.8 service. It uses the Gradle wrapper, runs all unit and integration tests and builds the application JAR. No native database or developer credentials are used. The CI-only fixture passwords in the YAML are intentionally non-secret and must never be reused elsewhere. The existing Gradle test configuration supplies the test-only JWT signing key.

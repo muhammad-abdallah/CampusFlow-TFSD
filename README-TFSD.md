@@ -138,7 +138,7 @@ assessment requirements.
 | Automated build and test matrix | 1 | Implemented and verified |
 | Automated analysis on commits | 1 | Implemented and verified |
 | Automated releases, artifacts, reports and changelog | 2 | Implemented and verified |
-| Automated documentation publication | 1 | Pending |
+| Automated documentation publication | 1 | Implemented and verified |
 | **Total** | **10** | |
 
 The statuses describe implementation progress and do not
@@ -1162,37 +1162,331 @@ All independent release asset inspections passed.
 
 ### 8.1 Objective
 
-Automatically generate and publish the project's documentation
-using GitHub Pages.
+Automatically generate and publish the project's technical
+documentation using GitHub Pages.
 
-The publication workflow must execute only for the main branch.
+The publication workflow executes exclusively on pushes
+to the main branch.
 
-### 8.2 Existing documentation
+### 8.2 Documentation scope
 
-The project already contains documentation covering:
+The published website contains 15 documentation pages
+covering:
 
+- Project overview.
 - Application architecture.
-- Database configuration.
+- Database schema and migrations.
 - Development procedures.
 - Docker deployment.
-- API specifications.
-- Authentication.
-- Device communication.
-- Testing.
-- Releases.
+- OpenAPI specifications.
+- Authentication and authorization.
+- Facility discovery.
+- Device telemetry.
+- Commands and sensor measurements.
+- Analytics.
+- Automated testing.
+- Continuous integration.
+- Release procedures.
 - Technical handover.
 
-### 8.3 Implementation
+The website also provides the machine-readable OpenAPI
+JSON contract and a searchable documentation index.
 
-Pending.
+### 8.3 Documentation technology
 
-### 8.4 Published documentation URL
+Material for MkDocs converts the existing Markdown
+documentation into a static website.
 
-To be added.
+| Component | Configuration |
+|---|---|
+| MkDocs | 1.6.1 |
+| Material for MkDocs | 9.7.6 |
+| Python | 3.14 |
+| Documentation sources | docs/ |
+| Generated website | site/ |
+| Configuration | mkdocs.yml |
+| Dependencies | requirements-docs.txt |
+| Deployment platform | GitHub Pages |
+| Automation | GitHub Actions |
 
-### 8.5 Verification
+The direct documentation dependencies are explicitly
+versioned.
 
-Pending.
+The website provides:
+
+- Structured navigation.
+- Full-text search.
+- Light and dark themes.
+- Syntax-highlighted code examples.
+- Code-copy controls.
+- Mermaid architecture and workflow diagrams.
+- Database entity-relationship diagrams.
+- Links to source files and assessment evidence.
+- Downloadable OpenAPI specification.
+
+The generated website and local Python virtual environment
+are excluded from version control through `.gitignore`.
+
+### 8.4 Workflow implementation
+
+The deployment workflow is defined in
+[.github/workflows/docs.yml](https://github.com/muhammad-abdallah/CampusFlow-TFSD/blob/main/.github/workflows/docs.yml).
+
+It is independent of the application build, test,
+security-analysis and release workflow.
+
+Its trigger is:
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+```
+
+The deployment job additionally checks:
+
+```yaml
+if: github.ref == 'refs/heads/main'
+```
+
+Consequently, pushes to other branches, pull-request events
+and version-tag pushes do not trigger this workflow.
+
+### 8.5 Workflow architecture
+
+```mermaid
+flowchart TD
+    A[Push to main] --> B[Checkout repository]
+    B --> C[Configure GitHub Pages]
+    C --> D[Set up Python 3.14]
+    D --> E[Install documentation dependencies]
+    E --> F[Validate dependencies]
+    F --> G[Build MkDocs in strict mode]
+    G --> H{Build and file checks passed?}
+    H -->|No| I[Deployment blocked]
+    H -->|Yes| J[Upload website artifact]
+    J --> K[Deploy to GitHub Pages]
+    K --> L[Public HTTPS documentation]
+```
+
+The workflow contains two jobs.
+
+#### Build documentation
+
+1. Checkout the repository without persistent Git credentials.
+2. Configure GitHub Pages.
+3. Install Python and the documentation dependencies.
+4. Validate the installed dependencies using pip check.
+5. Generate the website using MkDocs strict mode.
+6. Verify that the homepage, search index and OpenAPI
+   specification exist and are non-empty.
+7. Upload the generated website as a Pages artifact.
+
+#### Deploy documentation
+
+1. Require successful completion of the build job.
+2. Verify that the Git reference is the main branch.
+3. Authenticate using GitHub Actions deployment permissions.
+4. Deploy the website artifact to GitHub Pages.
+5. Expose the published URL through the github-pages
+   deployment environment.
+
+### 8.6 Permissions and deployment isolation
+
+The workflow uses limited permissions.
+
+| Scope | Permissions |
+|---|---|
+| Workflow default | contents: read |
+| Build job | contents: read, pages: read |
+| Deployment job | pages: write, id-token: write |
+
+No personal access token or manually configured deployment
+secret is required.
+
+A dedicated concurrency group prevents simultaneous
+documentation deployments.
+
+Only the generated static website is published by this
+workflow. It does not deploy the Spring Boot application,
+MariaDB or the Docker runtime environment.
+
+### 8.7 Local reproduction
+
+From the repository root:
+
+```bash
+python3 -m venv .venv-docs
+.venv-docs/bin/python -m pip install -r requirements-docs.txt
+.venv-docs/bin/python -m pip check
+.venv-docs/bin/python -m mkdocs build --strict
+```
+
+To preview the documentation locally:
+
+```bash
+.venv-docs/bin/python -m mkdocs serve --dev-addr 127.0.0.1:8000
+```
+
+Local preview URL:
+
+http://127.0.0.1:8000/CampusFlow-TFSD/
+
+The documentation build does not require Java, MariaDB or
+a running CampusFlow backend.
+
+### 8.8 Published documentation
+
+The repository is publicly accessible and GitHub Pages is
+configured to use GitHub Actions as its deployment source.
+
+Published website:
+
+https://muhammad-abdallah.github.io/CampusFlow-TFSD/
+
+HTTPS enforcement is enabled.
+
+### 8.9 Local build verification
+
+| Verification | Observed result |
+|---|---|
+| Python dependency validation | Passed |
+| MkDocs strict build | Passed |
+| Documentation pages | 15 |
+| Custom error page | 1 |
+| Generated HTML files | 16 |
+| Generated website size | Approximately 3.4 MB |
+| Observed local build duration | Approximately 0.30 seconds |
+| Homepage | Generated |
+| Search index | Generated |
+| OpenAPI JSON specification | Generated |
+| Git whitespace validation | Passed |
+
+The initial strict build identified three relative links
+pointing outside the documentation directory.
+
+These links, together with the database migration link,
+were replaced with appropriate GitHub source URLs.
+
+Strict validation remained enabled.
+
+### 8.10 Public accessibility verification
+
+The initial deployment was verified using HTTP requests
+against the published website.
+
+| Resource category | Requests | HTTP 200 responses |
+|---|---:|---:|
+| Documentation pages | 15 | 15 |
+| Search index | 1 | 1 |
+| OpenAPI JSON specification | 1 | 1 |
+| Total | 17 | 17 |
+
+All 17 requested resources were accessible over HTTPS.
+
+### 8.11 Diagram correction and automatic redeployment
+
+Browser inspection identified rendering errors in two
+Mermaid sequence diagrams despite a successful strict build.
+
+Semicolons inside sequence-diagram message labels were
+replaced with equivalent wording without changing their
+technical meaning.
+
+The corrected documentation passed another strict local
+build.
+
+The correction was committed as `f7d571d`.
+
+Pushing this correction to the main branch automatically
+triggered another documentation build and deployment,
+which completed successfully.
+
+This demonstrates automatic publication following
+documentation changes without manually uploading HTML files.
+
+### 8.12 Main-only deployment experiment
+
+A controlled experiment was performed using the same commit
+on two different branches.
+
+Commit under test:
+
+`f7d571df1c762c7396c41c5549cbeccba6443b75`
+
+The temporary branch was created without modifying files
+or creating an additional commit:
+
+```bash
+git push origin HEAD:refs/heads/test/tfsd-pages-restriction
+```
+
+Observed results:
+
+| Branch | Application CI | Documentation workflow |
+|---|---|---|
+| main | Success | Success |
+| test/tfsd-pages-restriction | Success | Not triggered |
+
+The GitHub CLI query for documentation workflow executions
+on the temporary branch returned an empty JSON array:
+
+```json
+[]
+```
+
+The identical commit was therefore processed differently
+according to its branch, as intended.
+
+The temporary branch was deleted after verification.
+No experimental source-code changes were introduced.
+
+### 8.13 Execution evidence
+
+| Verification | Result | Evidence |
+|---|---|---|
+| Initial documentation deployment | Success | [Workflow 52681847506](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52681847506) |
+| Automatic redeployment | Success | [Workflow 52683556642](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52683556642) |
+| Application CI on temporary branch | Success | [Workflow 52683853167](https://github.com/muhammad-abdallah/CampusFlow-TFSD/actions/runs/52683853167) |
+| Documentation workflow on temporary branch | No execution | Empty GitHub CLI result |
+| Published website | Accessible | [CampusFlow documentation](https://muhammad-abdallah.github.io/CampusFlow-TFSD/) |
+
+Implementation commit: `80144e9`.
+
+Diagram correction commit: `f7d571d`.
+
+### 8.14 Verification boundaries
+
+MkDocs strict mode detects documentation build warnings
+and supported internal-link problems, but does not guarantee
+correct client-side diagram rendering.
+
+Browser inspection complements automated build validation.
+
+The non-main branch exclusion was experimentally verified.
+Tag-push and pull-request exclusion follow from the workflow
+trigger configuration and were not separately exercised
+as part of this documentation experiment.
+
+The published website documents the backend module.
+It does not represent a production deployment of the
+complete CampusFlow application.
+
+### 8.15 Conclusion
+
+Automated documentation publication has been implemented
+and successfully verified using GitHub Actions and
+GitHub Pages.
+
+The documentation is publicly accessible, reproducibly
+generated from version-controlled Markdown sources and
+automatically deployed following pushes to the main branch.
+
+The main-only publication restriction has also been
+confirmed through a controlled branch experiment.
+
+**Status: Implemented and verified.**
 
 ---
 
@@ -1393,7 +1687,7 @@ The workflow interface provides access to:
 | Release asset verification | 5/5 assets verified |
 | Release Java 21 tests | 82/82 passed |
 | Release Java 25 tests | 82/82 passed |
-| Published documentation | Pending |
+| Published documentation | [CampusFlow documentation](https://muhammad-abdallah.github.io/CampusFlow-TFSD/) |
 
 The repository is publicly accessible. Source code, commit
 history, CI workflows, releases and assessment documentation
@@ -1431,11 +1725,23 @@ verified through a successful tagged release, independent
 inspection of the downloadable artifacts and exact comparison
 of the generated changelog against Git history.
 
-The remaining work consists of documentation deployment
-and preparation of the final Docker demonstration evidence.
+Automated documentation publication has been implemented
+using Material for MkDocs, GitHub Actions and GitHub Pages.
 
-This document will be updated after each implementation
-milestone.
+The public documentation website contains 15 documentation
+pages, a search index and an OpenAPI JSON specification.
+All 17 requested resources returned successful HTTP responses.
+
+Automatic redeployment and the main-only publication
+restriction have been verified through successful workflow
+executions and a controlled branch experiment.
+
+All four CI/CD requirements of TODO 6 have therefore been
+implemented and technically verified.
+
+The remaining work consists of final Docker verification,
+recording the demonstration video and preparing the
+assignment submission.
 
 ---
 
